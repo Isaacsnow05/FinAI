@@ -134,6 +134,7 @@ h3.sub{ font-size:1.25rem; font-weight:500; margin:0 0 1rem; padding:0; }
 
 /* ---------- bandas 50/30/20 ---------- */
 .bandas{ display:flex; flex-direction:column; gap:1.25rem; }
+.banda.anidada{ margin-left:1.4rem; padding-left:.9rem; border-left:2px solid rgba(47,42,30,.15); margin-top:-.4rem; }
 .banda-cab{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:.45rem; }
 .banda-nom{ font-weight:500; font-size:.95rem; }
 .banda-pct{ font-family:'Fraunces',serif; font-size:1.35rem; font-weight:500; font-variant-numeric:tabular-nums; }

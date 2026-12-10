@@ -27,6 +27,7 @@ Se abre en http://localhost:8501
 python pruebas/ejecutar_pruebas.py        # 12 perfiles contra el motor de reglas
 python pruebas/evaluar_nlp.py             # clasificación con diccionario local
 python pruebas/evaluar_nlp.py --gemini    # clasificación con Gemini (necesita .env)
+python pruebas/evaluar_nlp.py --validacion  # 30 gastos no usados para ajustar el diccionario
 python pruebas/probar_extras.py           # reportes (CSV, PDF, resumen mensual) y metas de ahorro
 ```
 Los resultados se guardan en `resultados/`.
@@ -41,3 +42,15 @@ Los resultados se guardan en `resultados/`.
 - `finai/reportes.py`: exportación a CSV, resumen mensual y reporte PDF (fpdf2).
 - `finai/metas.py`: metas de ahorro con progreso, niveles, racha semanal e insignias.
 - `pruebas/`: casos de prueba, gastos etiquetados y `probar_extras.py`.
+
+## Publicar en Streamlit Community Cloud
+1. En https://share.streamlit.io inicia sesión con GitHub y elige **Create app**.
+2. Repositorio `FinAI`, rama `main`, archivo `app.py`.
+3. En **Advanced settings → Secrets** pega:
+```
+GEMINI_API_KEY = "tu_llave"
+GEMINI_MODEL = "gemini-2.5-flash"
+```
+4. **Deploy**. En la nube, `datos/estado.json` es temporal y lo comparten todas las personas que abren el enlace.
+
+Ver `CUMPLIMIENTO.md` para la comparación contra la propuesta.

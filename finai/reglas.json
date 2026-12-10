@@ -16,7 +16,7 @@
       "id": "R2", "fase": 1, "nombre": "Fuga por gastos hormiga", "riesgo": true,
       "condiciones": [{"hecho": "pct_hormiga", "op": ">", "valor": 10}],
       "umbral": "Gastos hormiga mayores al 10 % del ingreso",
-      "recomendacion": "Sustituye las compras pequeñas de todos los días por un consumo planeado (por ejemplo, lleva tu botella o tu lunch).",
+      "recomendacion": "Sustituye las compras pequeñas de todos los días por un consumo planeado (por ejemplo, lleva tu botella de agua o tu comida de casa).",
       "justificacion": "Tus gastos hormiga suman ${g_hormiga:,.2f}, que es el {pct_hormiga:.1f} % de tu ingreso del periodo. El límite de referencia es 10 %. Además, tus compras menores a $100 suman ${g_pequenos:,.2f} ({pct_pequenos:.1f} % de tu ingreso)."
     },
     {
