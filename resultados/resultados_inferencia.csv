@@ -1,0 +1,13 @@
+id,perfil,ingreso_periodo,gasto_total,esperado,obtenido,resultado
+1,Equilibrado,1500.0,1400.0,Saludable [],Saludable [],OK
+2,Déficit con varios excesos,1500.0,1700.0,"Crítico ['R1', 'R2', 'R3', 'R5']","Crítico ['R1', 'R2', 'R3', 'R5']",OK
+3,Solo gastos hormiga,1500.0,1200.0,Riesgo moderado ['R2'],Riesgo moderado ['R2'],OK
+4,Solo exceso de deseos,1500.0,1400.0,Riesgo moderado ['R3'],Riesgo moderado ['R3'],OK
+5,Solo necesidades altas,1500.0,1350.0,Riesgo moderado ['R5'],Riesgo moderado ['R5'],OK
+6,Combinado ahorro bajo,1500.0,1380.0,"Riesgo alto ['R3', 'R4', 'R5']","Riesgo alto ['R3', 'R4', 'R5']",OK
+7,Endeudamiento alto,1500.0,1500.0,Riesgo moderado ['R6'],Riesgo moderado ['R6'],OK
+8,Mesada diaria,1400.0,1170.0,Saludable [],Saludable [],OK
+9,Quincenal sin ahorro (mensual),6000.0,4400.0,Atención ['R4'],Atención ['R4'],OK
+10,Ahorrador con gasto fuera de ventana,1500.0,1180.0,Saludable [],Saludable [],OK
+11,Déficit mínimo,1500.0,1501.0,Crítico ['R1'],Crítico ['R1'],OK
+12,Mensual con deuda y déficit,8000.0,8500.0,"Crítico ['R1', 'R6']","Crítico ['R1', 'R6']",OK

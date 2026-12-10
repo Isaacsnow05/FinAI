@@ -1,0 +1,94 @@
+{
+  "descripcion": "Base de conocimiento de FinAI: reglas de produccion SI-ENTONCES sobre hechos financieros del periodo evaluado.",
+  "fuentes": [
+    "Regla presupuestaria 50/30/20 (Warren y Warren Tyagi, 2005)",
+    "Guias de educacion financiera de CONDUSEF (limite de endeudamiento citado de 35 a 40 por ciento del ingreso mensual)"
+  ],
+  "reglas": [
+    {
+      "id": "R1", "fase": 1, "nombre": "Alerta de déficit", "riesgo": true,
+      "condiciones": [{"hecho": "gasto_total", "op": ">", "ref": "ingreso"}],
+      "umbral": "Gasto total mayor al ingreso del periodo",
+      "recomendacion": "Haz un recorte inmediato en tus gastos no esenciales: en este periodo gastaste más de lo que ingresó.",
+      "justificacion": "Tus gastos suman ${gasto_total:,.2f} y tu ingreso del periodo es ${ingreso:,.2f}, así que hay un déficit de ${deficit:,.2f}."
+    },
+    {
+      "id": "R2", "fase": 1, "nombre": "Fuga por gastos hormiga", "riesgo": true,
+      "condiciones": [{"hecho": "pct_hormiga", "op": ">", "valor": 10}],
+      "umbral": "Gastos hormiga mayores al 10 % del ingreso",
+      "recomendacion": "Sustituye las compras pequeñas de todos los días por un consumo planeado (por ejemplo, lleva tu botella o tu lunch).",
+      "justificacion": "Tus gastos hormiga suman ${g_hormiga:,.2f}, que es el {pct_hormiga:.1f} % de tu ingreso del periodo. El límite de referencia es 10 %. Además, tus compras menores a $100 suman ${g_pequenos:,.2f} ({pct_pequenos:.1f} % de tu ingreso)."
+    },
+    {
+      "id": "R3", "fase": 1, "nombre": "Exceso en ocio y deseos", "riesgo": true,
+      "condiciones": [{"hecho": "pct_deseos", "op": ">", "valor": 30}],
+      "umbral": "Deseos (incluye hormiga) mayores al 30 % del ingreso",
+      "recomendacion": "Reduce tus gastos de ocio para que no pasen del 30 % de tu ingreso.",
+      "justificacion": "Entre deseos y gastos hormiga llevas ${g_deseos_total:,.2f}, el {pct_deseos:.1f} % de tu ingreso. La regla 50/30/20 sugiere máximo 30 %."
+    },
+    {
+      "id": "R4", "fase": 1, "nombre": "Ahorro insuficiente", "riesgo": false,
+      "condiciones": [
+        {"hecho": "tasa_ahorro", "op": "<", "valor": 10},
+        {"hecho": "gasto_total", "op": "<=", "ref": "ingreso"}
+      ],
+      "umbral": "Ahorro registrado menor al 10 % del ingreso y sin déficit",
+      "recomendacion": "Aparta por lo menos el 10 % de tu ingreso al inicio del periodo, antes de gastar.",
+      "justificacion": "Tu ahorro registrado es de ${g_ahorro:,.2f}, el {tasa_ahorro:.1f} % de tu ingreso. Lo recomendado es al menos 10 %."
+    },
+    {
+      "id": "R5", "fase": 1, "nombre": "Necesidades por encima del 50 %", "riesgo": true,
+      "condiciones": [{"hecho": "pct_necesidades", "op": ">", "valor": 50}],
+      "umbral": "Necesidades mayores al 50 % del ingreso",
+      "recomendacion": "Revisa tus gastos fijos (renta, servicios, transporte) para ver dónde puedes bajarlos, porque ocupan más de la mitad de tu ingreso.",
+      "justificacion": "Tus necesidades suman ${g_necesidades:,.2f}, el {pct_necesidades:.1f} % de tu ingreso. La regla 50/30/20 sugiere máximo 50 %."
+    },
+    {
+      "id": "R6", "fase": 1, "nombre": "Endeudamiento alto", "riesgo": true,
+      "condiciones": [{"hecho": "pct_deuda", "op": ">", "valor": 35}],
+      "umbral": "Pagos de deuda mayores al 35 % del ingreso",
+      "recomendacion": "Evita contraer más deuda y prioriza pagar la que tiene los intereses más altos.",
+      "justificacion": "Tus pagos de deudas suman ${g_deuda:,.2f}, el {pct_deuda:.1f} % de tu ingreso. El límite de referencia es de 35 a 40 %."
+    },
+    {
+      "id": "E1", "fase": 2, "nombre": "Estado crítico", "estado": "Crítico",
+      "condiciones": [{"hecho": "alerta_R1", "op": "==", "valor": true}],
+      "recomendacion": "", "justificacion": "Se activó la regla R1 (déficit)."
+    },
+    {
+      "id": "E2", "fase": 2, "nombre": "Estado de riesgo alto", "estado": "Riesgo alto",
+      "condiciones": [
+        {"hecho": "alerta_R1", "op": "==", "valor": false},
+        {"hecho": "n_riesgo", "op": ">=", "valor": 2}
+      ],
+      "recomendacion": "", "justificacion": "Se activaron {n_riesgo} alertas de riesgo a la vez."
+    },
+    {
+      "id": "E3", "fase": 2, "nombre": "Estado de riesgo moderado", "estado": "Riesgo moderado",
+      "condiciones": [
+        {"hecho": "alerta_R1", "op": "==", "valor": false},
+        {"hecho": "n_riesgo", "op": "==", "valor": 1}
+      ],
+      "recomendacion": "", "justificacion": "Se activó una alerta de riesgo."
+    },
+    {
+      "id": "E4", "fase": 2, "nombre": "Estado de atención", "estado": "Atención",
+      "condiciones": [
+        {"hecho": "alerta_R1", "op": "==", "valor": false},
+        {"hecho": "n_riesgo", "op": "==", "valor": 0},
+        {"hecho": "alerta_R4", "op": "==", "valor": true}
+      ],
+      "recomendacion": "", "justificacion": "Solo falta apartar ahorro (regla R4)."
+    },
+    {
+      "id": "E5", "fase": 2, "nombre": "Estado saludable", "estado": "Saludable",
+      "condiciones": [
+        {"hecho": "alerta_R1", "op": "==", "valor": false},
+        {"hecho": "n_riesgo", "op": "==", "valor": 0},
+        {"hecho": "alerta_R4", "op": "==", "valor": false}
+      ],
+      "recomendacion": "Tus finanzas del periodo están equilibradas. Sigue con estos hábitos.",
+      "justificacion": "Ninguna regla de alerta se activó."
+    }
+  ]
+}

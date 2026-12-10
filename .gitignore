@@ -1,0 +1,5 @@
+.env
+datos/estado.json
+datos/cache_clasificacion.json
+__pycache__/
+.venv/

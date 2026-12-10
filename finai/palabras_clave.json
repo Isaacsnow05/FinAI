@@ -1,0 +1,7 @@
+{
+  "Ahorro/Deudas|deuda": ["tarjeta de credito", "tarjeta", "prestamo", "credito", "deuda", "mensualidad del coche", "abono a deuda", "hipoteca", "financiamiento", "pago minimo"],
+  "Ahorro/Deudas|ahorro": ["ahorro", "alcancia", "inversion", "fondo de emergencia", "cetes", "afore", "guardadito", "apartado"],
+  "Gastos Hormiga": ["cafe", "refresco", "papas", "chicles", "dulces", "botana", "antojo", "elote", "galletas", "paleta", "helado", "chocolate", "churros", "agua embotellada", "boing", "jugo", "pan dulce", "donas", "esquites", "frituras", "cigarro"],
+  "Necesidades": ["renta", "luz", "agua", "gas", "internet", "super", "supermercado", "despensa", "mercado", "verdura", "fruta", "tortillas", "leche", "huevo", "pollo", "carne", "arroz", "frijol", "medicina", "medicamento", "doctor", "consulta", "farmacia", "metro", "camion", "pasaje", "gasolina", "transporte", "colegiatura", "libros", "utiles", "papeleria", "recarga", "telefono", "comida", "desayuno", "cena", "saldo", "celular", "jitomate", "cebolla", "limon", "tianguis"],
+  "Deseos": ["cine", "netflix", "spotify", "disney", "videojuego", "concierto", "fiesta", "antro", "bar", "cerveza", "restaurante", "ropa", "tenis", "zapatos", "uber", "didi", "taxi", "viaje", "hotel", "regalo", "salon", "spa", "gimnasio", "suscripcion", "juego", "boleto", "pizza", "sushi", "hamburguesa", "salida"]
+}

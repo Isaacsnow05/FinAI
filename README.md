@@ -1,0 +1,43 @@
+# FinAI
+
+Asistente de gestión de gastos personales basado en conocimiento (reglas de producción) y lenguaje natural.
+Proyecto final de Fundamentos de Inteligencia Artificial, ESCOM-IPN, grupo 4BM2.
+
+## Instalación (macOS / Linux)
+```
+cd FinAI
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+En Windows: `.venv\Scripts\activate` en lugar de `source .venv/bin/activate`.
+
+## Llave de Gemini (opcional)
+Copia `.env.example` como `.env` y pega tu llave de https://aistudio.google.com/ . Sin llave, FinAI funciona con el diccionario local.
+No compartas el archivo `.env`.
+
+## Ejecutar la aplicación
+```
+streamlit run app.py
+```
+Se abre en http://localhost:8501
+
+## Pruebas
+```
+python pruebas/ejecutar_pruebas.py        # 12 perfiles contra el motor de reglas
+python pruebas/evaluar_nlp.py             # clasificación con diccionario local
+python pruebas/evaluar_nlp.py --gemini    # clasificación con Gemini (necesita .env)
+python pruebas/probar_extras.py           # reportes (CSV, PDF, resumen mensual) y metas de ahorro
+```
+Los resultados se guardan en `resultados/`.
+
+## Estructura
+- `app.py`: interfaz Streamlit.
+- `finai/motor.py`: normalización, hechos y encadenamiento hacia adelante.
+- `finai/reglas.json`: base de conocimiento (R1 a R6 y reglas de estado).
+- `finai/nlp.py`: clasificación (caché, Gemini, diccionario) y redacción con candado numérico.
+- `finai/palabras_clave.json`: diccionario de respaldo.
+- `finai/datos.py`: guardado en `datos/estado.json` (ingreso, gastos y metas).
+- `finai/reportes.py`: exportación a CSV, resumen mensual y reporte PDF (fpdf2).
+- `finai/metas.py`: metas de ahorro con progreso, niveles, racha semanal e insignias.
+- `pruebas/`: casos de prueba, gastos etiquetados y `probar_extras.py`.

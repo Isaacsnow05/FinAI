@@ -1,0 +1,282 @@
+[
+ {
+  "descripcion": "Pagué la renta del cuarto",
+  "categoria": "Necesidades",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Compra de la despensa en Walmart",
+  "categoria": "Necesidades",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Recibo de luz",
+  "categoria": "Necesidades",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Pasaje del microbús a la escuela",
+  "categoria": "Necesidades",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Cargué saldo al celular",
+  "categoria": "Necesidades",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Consulta con el doctor",
+  "categoria": "Necesidades",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Jitomate, cebolla y limones en el tianguis",
+  "categoria": "Necesidades",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Gasolina para el carro",
+  "categoria": "Necesidades",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Pago del internet de la casa",
+  "categoria": "Necesidades",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Fotocopias y útiles para el proyecto",
+  "categoria": "Necesidades",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Boleto del metro",
+  "categoria": "Necesidades",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Medicinas de la farmacia",
+  "categoria": "Necesidades",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Tanque de gas",
+  "categoria": "Necesidades",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Comida corrida del día",
+  "categoria": "Necesidades",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Colegiatura del semestre",
+  "categoria": "Necesidades",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Tortillas y huevo",
+  "categoria": "Necesidades",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Compré un café en la cafetería",
+  "categoria": "Gastos Hormiga",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Papitas y un refresco en la tienda",
+  "categoria": "Gastos Hormiga",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Chicles en el kiosco",
+  "categoria": "Gastos Hormiga",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Un elote en la entrada de la escuela",
+  "categoria": "Gastos Hormiga",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Galletas y jugo de la máquina",
+  "categoria": "Gastos Hormiga",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Paleta de hielo",
+  "categoria": "Gastos Hormiga",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Churros de la esquina",
+  "categoria": "Gastos Hormiga",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Botana en el recreo",
+  "categoria": "Gastos Hormiga",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Un helado después de clases",
+  "categoria": "Gastos Hormiga",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Agua embotellada en el metro",
+  "categoria": "Gastos Hormiga",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Dulces en la caja del super",
+  "categoria": "Gastos Hormiga",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Esquites afuera del cine",
+  "categoria": "Gastos Hormiga",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Boletos del cine",
+  "categoria": "Deseos",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Suscripción de Netflix",
+  "categoria": "Deseos",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Salida a cenar con amigos",
+  "categoria": "Deseos",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Playera nueva en Zara",
+  "categoria": "Deseos",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Uber a la fiesta",
+  "categoria": "Deseos",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Entrada al concierto",
+  "categoria": "Deseos",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Videojuego en Steam",
+  "categoria": "Deseos",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Cervezas con los compas",
+  "categoria": "Deseos",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Regalo de cumpleaños para mi prima",
+  "categoria": "Deseos",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Membresía del gimnasio",
+  "categoria": "Deseos",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Spotify mensual",
+  "categoria": "Deseos",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Hamburguesa en un restaurante",
+  "categoria": "Deseos",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Tenis nuevos",
+  "categoria": "Deseos",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Viaje a la playa",
+  "categoria": "Deseos",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Corte de cabello y manicure",
+  "categoria": "Deseos",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Didi para ir al antro",
+  "categoria": "Deseos",
+  "subtipo": null
+ },
+ {
+  "descripcion": "Pagué la tarjeta de crédito",
+  "categoria": "Ahorro/Deudas",
+  "subtipo": "deuda"
+ },
+ {
+  "descripcion": "Abono al préstamo del banco",
+  "categoria": "Ahorro/Deudas",
+  "subtipo": "deuda"
+ },
+ {
+  "descripcion": "Pago mínimo de la tarjeta departamental",
+  "categoria": "Ahorro/Deudas",
+  "subtipo": "deuda"
+ },
+ {
+  "descripcion": "Mensualidad del financiamiento de la laptop",
+  "categoria": "Ahorro/Deudas",
+  "subtipo": "deuda"
+ },
+ {
+  "descripcion": "Mandé dinero a mi alcancia",
+  "categoria": "Ahorro/Deudas",
+  "subtipo": "ahorro"
+ },
+ {
+  "descripcion": "Depósito a mi fondo de emergencia",
+  "categoria": "Ahorro/Deudas",
+  "subtipo": "ahorro"
+ },
+ {
+  "descripcion": "Compré Cetes",
+  "categoria": "Ahorro/Deudas",
+  "subtipo": "ahorro"
+ },
+ {
+  "descripcion": "Aparté dinero para mi ahorro",
+  "categoria": "Ahorro/Deudas",
+  "subtipo": "ahorro"
+ },
+ {
+  "descripcion": "Aportación voluntaria a mi Afore",
+  "categoria": "Ahorro/Deudas",
+  "subtipo": "ahorro"
+ },
+ {
+  "descripcion": "Metí lana a mi guardadito",
+  "categoria": "Ahorro/Deudas",
+  "subtipo": "ahorro"
+ },
+ {
+  "descripcion": "Inversión en fondos",
+  "categoria": "Ahorro/Deudas",
+  "subtipo": "ahorro"
+ },
+ {
+  "descripcion": "Pago del crédito del coche",
+  "categoria": "Ahorro/Deudas",
+  "subtipo": "deuda"
+ }
+]
