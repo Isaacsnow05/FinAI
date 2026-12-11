@@ -50,7 +50,8 @@ Los resultados se guardan en `resultados/`.
 ```
 GEMINI_API_KEY = "tu_llave"
 GEMINI_MODEL = "gemini-3.5-flash-lite"
+FINAI_SOLO_SESION = "1"
 ```
-4. **Deploy**. En la nube, `datos/estado.json` es temporal y lo comparten todas las personas que abren el enlace.
+4. **Deploy**. Con `FINAI_SOLO_SESION = "1"` cada persona que abre el enlace tiene sus propios datos mientras tenga la página abierta; nadie ve los gastos de otros y no se guarda nada en el servidor.
 
 Ver `CUMPLIMIENTO.md` para la comparación contra la propuesta.

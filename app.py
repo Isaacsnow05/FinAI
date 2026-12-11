@@ -137,6 +137,9 @@ with st.sidebar:
                                  "Apagado, o sin llave/internet: se usa el diccionario local.")
 
     st.markdown('<p class="lateral-titulo">Datos</p>', unsafe_allow_html=True)
+    if datos.solo_sesion():
+        st.caption("Versión en línea: tus datos solo se guardan mientras tengas abierta esta página. "
+                   "Descarga tu CSV en Historial si quieres conservarlos.")
     c_a = c_b = st
     if c_a.button("Cargar ejemplo", width="stretch", help="Reemplaza tus datos por una semana de muestra."):
         cargar_ejemplo()

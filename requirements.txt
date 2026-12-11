@@ -1,6 +1,6 @@
-streamlit>=1.35
+streamlit>=1.50
 pandas>=2.0
 python-dotenv>=1.0
-google-genai>=1.0
+google-genai>=1.20
 fpdf2>=2.7
 altair>=5.0
