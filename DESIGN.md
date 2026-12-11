@@ -15,7 +15,7 @@ Señalética del Metro de la Ciudad de México, aplicada a una superficie de tra
 | Suelo | #F2F2EF |
 | Hoja (superficies) | #FFFFFF |
 | Tinta / secundaria / tenue | #16161A / #45454D / #62626B |
-| Acción y selección (rosa L1, oscurecido para AA) | #C8105F |
+| Acción y selección (rosa L1, oscurecido para AA) | #B0136E |
 | Necesidades (L2) | #005EB8 |
 | Deseos (L7) | #E87722 |
 | Gastos hormiga (L5) | #FFD100 (texto en tinta) |

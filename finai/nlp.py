@@ -65,8 +65,14 @@ def _guardar_cache(cache):
 
 
 # ---------------------------------------------------------------- Gemini
+_CLIENTE = {}
+
+
 def _cliente_gemini():
-    """Devuelve el cliente de Gemini o None si no se puede usar (sin llave o sin paquete)."""
+    """Devuelve el cliente de Gemini o None si no se puede usar (sin llave o sin paquete).
+    Se crea una sola vez y espera como maximo 10 s: si Gemini no responde, entra el diccionario."""
+    if "c" in _CLIENTE:
+        return _CLIENTE["c"]
     try:
         from dotenv import load_dotenv
         load_dotenv()
@@ -77,7 +83,9 @@ def _cliente_gemini():
         return None
     try:
         from google import genai
-        return genai.Client(api_key=llave)
+        from google.genai import types
+        _CLIENTE["c"] = genai.Client(api_key=llave.strip(), http_options=types.HttpOptions(timeout=10000))
+        return _CLIENTE["c"]
     except Exception:
         return None
 

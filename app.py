@@ -13,7 +13,7 @@ import streamlit as st
 from finai import datos, metas, motor, nlp, reportes
 from finai.estilos import CSS, ESTADO_COLOR, ESTADOS, LINEAS, REGLA_COLOR
 
-st.set_page_config(page_title="FinAI", page_icon=":material/directions_subway:", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="FinAI", page_icon=":material/directions_subway:", layout="wide", initial_sidebar_state="auto")
 st.markdown(CSS, unsafe_allow_html=True)
 
 CATEGORIAS = motor.CATEGORIAS
@@ -48,6 +48,10 @@ def pinta(texto):
     st.markdown(h(texto), unsafe_allow_html=True)
 
 
+ORIGEN_TXT = {"gemini": "IA (Gemini)", "cache": "IA (Gemini)", "diccionario": "Diccionario",
+              "sin_coincidencia": "Revisar", "manual": "Tú"}
+
+
 def dinero(x):
     signo = "−" if x < 0 else ""
     return f"{signo}${abs(x):,.2f}"
@@ -78,11 +82,14 @@ def cargar_ejemplo():
     est_ = st.session_state.estado
     est_["ingreso"] = {"monto": 1500.0, "frecuencia": "semanal"}
     est_["gastos"] = []
-    cl = nlp.clasificar_lote([d for _, d, _ in ej], st.session_state.get("usar_gemini", True))
+    with st.spinner("Clasificando la semana de ejemplo…"):
+        cl = nlp.clasificar_lote([d for _, d, _ in ej], st.session_state.get("usar_gemini", True))
     for m, d, off in ej:
         r = cl[d]
         est_["gastos"].append({"monto": m, "descripcion": d, "fecha": (lunes + timedelta(days=off)).isoformat(),
-                               "categoria": r["categoria"], "subtipo": r["subtipo"]})
+                               "categoria": r["categoria"], "subtipo": r["subtipo"], "origen": r["origen"]})
+    st.session_state.pop("respaldo", None)
+    st.session_state.ver_tabla = st.session_state.get("ver_tabla", 0) + 1
     guardar()
     st.rerun()
 
@@ -105,7 +112,7 @@ with st.sidebar:
     st.markdown('<p class="lateral-titulo">Tu ingreso</p>', unsafe_allow_html=True)
     ing = estado["ingreso"] or {"monto": 1500.0, "frecuencia": "semanal"}
     frecuencias = list(motor.DIAS_FRECUENCIA)
-    monto = st.number_input("Monto (MXN)", min_value=0.0, value=float(ing["monto"]), step=100.0)
+    monto = st.number_input("Monto (MXN)", min_value=0.0, max_value=10_000_000.0, value=float(ing["monto"]), step=100.0)
     frecuencia = st.selectbox("Frecuencia", frecuencias, index=frecuencias.index(ing["frecuencia"]),
                               format_func=str.capitalize)
     if st.button("Guardar ingreso", width="stretch", type="secondary" if estado["ingreso"] else "primary"):
@@ -124,12 +131,17 @@ with st.sidebar:
 
     st.markdown('<p class="lateral-titulo">Datos</p>', unsafe_allow_html=True)
     c_a = c_b = st
-    if c_a.button("Cargar ejemplo", width="stretch"):
+    if c_a.button("Cargar ejemplo", width="stretch", help="Reemplaza tus datos por una semana de muestra."):
         cargar_ejemplo()
     with st.popover("Borrar todos los gastos", width="stretch"):
-        st.write("Se eliminarán todos tus gastos registrados. No se puede deshacer.")
-        if st.button("Sí, borrar todo", width="stretch"):
+        n_g = len(estado["gastos"])
+        st.write(f"Se eliminarán tus {n_g} gasto(s) registrados. Esto no se puede deshacer.")
+        st.download_button("Descargar respaldo (CSV) antes", reportes.exportar_csv(estado["gastos"]),
+                           file_name=f"finai_respaldo_{date.today().isoformat()}.csv", mime="text/csv",
+                           width="stretch", disabled=not n_g)
+        if st.button("Sí, borrar todo", width="stretch", disabled=not n_g):
             estado["gastos"] = []
+            st.session_state.ver_tabla = st.session_state.get("ver_tabla", 0) + 1
             guardar()
             st.rerun()
 
@@ -186,17 +198,18 @@ gastado = hch["gasto_total"] - hch["g_ahorro"]
 nota_gastado = (f"además apartaste {dinero(hch['g_ahorro'])} para ahorrar" if hch["g_ahorro"] > 0
                 else f"{hch['n_gastos']} movimiento(s)")
 ritmo = hch["gasto_total"] / hch["dias_transcurridos"]
-nota_proy = f"si sigues a {dinero(ritmo)} por día los {dias_total} días"
+nota_proy = (f"si sigues a {dinero(ritmo)} por día los {dias_total} días" if hch["dias_transcurridos"] >= 3
+             else "estimación inicial: aún van pocos días")
 saldo_cls = "neg" if hch["saldo"] < 0 else ""
 proy_cls = "neg" if hch["saldo_proyectado"] < 0 else ""
 pinta(f"""
 <section class="cifras">
-  <div class="cifra"><span class="cifra-et">Ingreso del periodo</span><span class="cifra-val">{dinero(hch['ingreso'])}</span>
+  <div class="cifra"><span class="cifra-et">Ingreso del periodo (MXN)</span><span class="cifra-val">{dinero(hch['ingreso'])}</span>
   <span class="cifra-nota">{estado['ingreso']['frecuencia']}: {dinero(float(estado['ingreso']['monto']))}</span></div>
   <div class="cifra"><span class="cifra-et">Gastado</span><span class="cifra-val">{dinero(gastado)}</span>
   <span class="cifra-nota">{nota_gastado}</span></div>
   <div class="cifra"><span class="cifra-et">Saldo</span><span class="cifra-val {saldo_cls}">{dinero(hch['saldo'])}</span>
-  <span class="cifra-nota">{hch['pct_consumido']:.0f}&nbsp;% del ingreso ya usado</span></div>
+  <span class="cifra-nota">ingreso menos gastos y ahorro · {hch['pct_consumido']:.1f}&nbsp;% usado</span></div>
   <div class="cifra"><span class="cifra-et">Saldo proyectado al cierre</span><span class="cifra-val {proy_cls}">{dinero(hch['saldo_proyectado'])}</span>
   <span class="cifra-nota">{nota_proy}</span></div>
 </section>""")
@@ -204,28 +217,28 @@ pinta(f"""
 
 # ------------------------------------------------------------ registro rapido (RF02, RF03)
 def registrar_gasto(g_monto, g_desc, g_fecha):
-    r = nlp.clasificar(g_desc, usar_gemini)
+    with st.spinner("Clasificando tu gasto…" if usar_gemini else "Guardando…"):
+        r = nlp.clasificar(g_desc, usar_gemini)
     estado["gastos"].append({"monto": g_monto, "descripcion": g_desc.strip(), "fecha": g_fecha.isoformat(),
-                             "categoria": r["categoria"], "subtipo": r["subtipo"]})
+                             "categoria": r["categoria"], "subtipo": r["subtipo"], "origen": r["origen"]})
+    st.session_state.pop("respaldo", None)
+    st.session_state.ver_tabla = st.session_state.get("ver_tabla", 0) + 1
     guardar()
-    origen = {"gemini": "Gemini", "cache": "caché", "diccionario": "diccionario local",
-              "sin_coincidencia": "sin coincidencia"}.get(r["origen"], r["origen"])
-    aviso = ". No encontré una palabra conocida: revísalo en Movimientos" if r["origen"] == "sin_coincidencia" else ""
-    st.session_state.aviso = f"Registrado como {r['categoria']} ({origen}){aviso}."
+    st.session_state.aviso = {"monto": g_monto, "desc": g_desc.strip(), "cat": r["categoria"], "origen": r["origen"]}
 
 
 pinta('<h2 class="seccion">Registrar un gasto</h2>')
 with st.form("nuevo_gasto", clear_on_submit=True, border=False):
     c1, c2, c3, c4 = st.columns([1.1, 3.4, 1.2, 0.9], vertical_alignment="bottom")
-    g_monto = c1.number_input("Monto (MXN)", min_value=0.0, step=10.0,
-                              help="Puedes dejarlo en 0 y escribir el monto en la descripción, por ejemplo: café $45")
+    g_monto = c1.number_input("Monto (MXN)", min_value=0.0, max_value=1_000_000.0, step=10.0)
     g_desc = c2.text_input("¿En qué gastaste?", placeholder="Ej. café y papas en la esquina $45…")
     g_fecha = c3.date_input("Fecha", value=date.today(), format="DD/MM/YYYY")
     if c4.form_submit_button("Agregar gasto", width="stretch", type="primary"):
         if g_monto <= 0:
             m = re.search(r"\$\s*(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s*(?:pesos|mxn)\b", g_desc, re.I)
             if not m:
-                sueltos = list(re.finditer(r"(?<![\d/])(\d+(?:\.\d{1,2})?)(?![\d/])", g_desc))
+                sueltos = [s for s in re.finditer(r"(?<![\d/])(\d+(?:\.\d{1,2})?)(?![\d/])", g_desc)
+                           if not re.fullmatch(r"(19|20)\d\d", s.group(1))]  # "Netflix 2026" no es un monto
                 m = sueltos[-1] if sueltos else None
             if m:
                 g_monto = float(next(x for x in m.groups() if x))
@@ -235,14 +248,33 @@ with st.form("nuevo_gasto", clear_on_submit=True, border=False):
             st.rerun()
         else:
             st.warning("Escribe en qué gastaste y cuánto (en el campo Monto o dentro del texto, ej. $45).")
-if st.session_state.get("aviso"):
-    st.toast(st.session_state.pop("aviso"))
+st.caption("Tip: escribe el monto dentro del texto, por ejemplo «tacos $85», y deja Monto en 0.")
+av = st.session_state.pop("aviso", None)
+if isinstance(av, dict):
+    revisar = (" No reconocí el gasto: revisa su categoría en <b>Movimientos</b>."
+               if av["origen"] == "sin_coincidencia" else "")
+    quien = {"gemini": "la IA (Gemini)", "cache": "la IA (Gemini)", "diccionario": "el diccionario local"}.get(av["origen"], "")
+    pinta(f"""
+    <div class="registro-ok" role="status" aria-live="polite">
+      <span class="linea-badge" style="background:{LINEAS.get(av['cat'] if av['cat'] != 'Ahorro/Deudas' else 'Ahorro', '#16161A')}" aria-hidden="true"></span>
+      <span>Listo: <b class="num">{dinero(av['monto'])}</b> «{html.escape(av['desc'])}» quedó en <b>{av['cat']}</b>{f' · lo clasificó {quien}' if quien else ''}.{revisar}</span>
+    </div>""")
 
 # ------------------------------------------------------------ pestañas
-t_resumen, t_mov, t_metas, t_hist = st.tabs(["Diagnóstico", "Movimientos", "Metas de ahorro", "Historial y reportes"])
+t_resumen, t_mov, t_metas, t_hist = st.tabs(["Diagnóstico", f"Movimientos ({len(estado['gastos'])})",
+                                             f"Metas de ahorro ({len(estado['metas'])})", "Historial y reportes"])
 
 # ---------------- Diagnóstico: desglose 50/30/20 + recomendaciones (RF06)
 with t_resumen:
+    cadena = "".join(
+        f'<span class="cadena-r" style="background:{REGLA_COLOR.get(t["regla"], ("#16161A", "#FFFFFF"))[0]};'
+        f'color:{REGLA_COLOR.get(t["regla"], ("#16161A", "#FFFFFF"))[1]}" title="{html.escape(t["nombre"])}">{t["regla"]}</span>'
+        f'<span class="cadena-f" aria-hidden="true">→</span>' for t in res["traza"] if t["regla"].startswith("R"))
+    pinta(f"""
+    <div class="cadena" aria-label="Reglas que se activaron y estado al que llevan">
+      <span class="cadena-et">Cómo razonó FinAI</span>{cadena or '<span class="tenue">ninguna alerta</span><span class="cadena-f" aria-hidden="true">→</span>'}
+      <span class="cadena-est" style="border-color:{color}">{traza_estado['regla'] + ' · ' if traza_estado else ''}{est}</span>
+    </div>""")
     col_a, col_b = st.columns([1, 1.25], gap="large")
 
     filas = [
@@ -284,9 +316,17 @@ with t_resumen:
         if not res["recomendaciones"]:
             pinta('<p class="tenue">Todavía no hay recomendaciones para este periodo.</p>')
         reglas_kb = {r["id"]: r for r in motor.cargar_reglas()}
-        for rec in res["recomendaciones"]:
-            texto = nlp.redactar(rec["texto"], usar_gemini)
+        medidas = {"R1": (hch["pct_consumido"], 100, "máximo"), "R2": (hch["pct_hormiga"], 10, "máximo"),
+                   "R3": (hch["pct_deseos"], 30, "máximo"), "R4": (hch["tasa_ahorro"], 10, "mínimo"),
+                   "R5": (hch["pct_necesidades"], 50, "máximo"), "R6": (hch["pct_deuda"], 35, "máximo")}
+        with st.spinner("Redactando recomendaciones…" if usar_gemini else "Preparando recomendaciones…"):
+            textos = [nlp.redactar(rec["texto"], usar_gemini) for rec in res["recomendaciones"]]
+        for rec, texto in zip(res["recomendaciones"], textos):
             kb = reglas_kb.get(rec["regla"], {})
+            med = medidas.get(rec["regla"])
+            dato = (f'<p class="dato">Tu dato: <b class="num">{med[0]:.1f}&nbsp;%</b> del ingreso · {med[2]} recomendado '
+                    f'<span class="num">{med[1]}&nbsp;%</span></p>' if med else "")
+            etiqueta_ia = '<span class="tag-ia">Redactado con IA</span>' if texto != rec["texto"] else ""
             fondo, texto_col = REGLA_COLOR.get(rec["regla"], ("#16161A", "#FFFFFF"))
             umbral = kb.get("umbral", "ninguna regla de alerta se activa")
             pinta(f"""
@@ -295,7 +335,8 @@ with t_resumen:
               <div>
                 <h4>{html.escape(rec['nombre'])}</h4>
                 <p class="cuando">Se activa cuando: {html.escape(umbral[0].lower() + umbral[1:])}</p>
-                <p>{html.escape(texto)}</p>
+                {dato}
+                <p>{html.escape(texto)} {etiqueta_ia}</p>
                 <p class="porque"><b>¿Por qué?</b> {html.escape(rec['justificacion'])}</p>
               </div>
             </article>""")
@@ -312,37 +353,63 @@ with t_mov:
         if st.button("Cargar una semana de ejemplo", key="ej_mov"):
             cargar_ejemplo()
     else:
-        st.caption("¿Una categoría está mal? Cámbiala en la tabla. Para borrar un gasto, marca la casilla de su "
-                   "fila (a la izquierda) y usa el ícono de basura que aparece arriba de la tabla.")
+        if st.session_state.get("respaldo") is not None:
+            u1, u2 = st.columns([4, 1], vertical_alignment="center")
+            u1.info(f"Eliminaste {st.session_state.get('n_borrados', 1)} gasto(s).")
+            if u2.button("Deshacer", width="stretch"):
+                estado["gastos"] = st.session_state.pop("respaldo")
+                st.session_state.ver_tabla = st.session_state.get("ver_tabla", 0) + 1
+                guardar()
+                st.rerun()
+        st.caption("¿Una categoría está mal? Cámbiala en la tabla y la columna «Clasificó» dirá «Tú». "
+                   "Para borrar, marca la casilla de la fila y usa el ícono de basura de arriba de la tabla.")
         df = pd.DataFrame(estado["gastos"])
+        if "origen" not in df:
+            df["origen"] = None
         df["subtipo"] = df["subtipo"].map(lambda x: x if x in ("ahorro", "deuda") else "—")
         df["fecha"] = pd.to_datetime(df["fecha"]).dt.date
-        df = df[["fecha", "descripcion", "monto", "categoria", "subtipo"]].sort_values("fecha", ascending=False).reset_index(drop=True)
+        df = df[["fecha", "descripcion", "monto", "categoria", "subtipo", "origen"]].sort_values(
+            "fecha", ascending=False, kind="stable").reset_index(drop=True)
+        origen_raw = list(df["origen"])
+        cat_original = list(df["categoria"])
+        df["origen"] = df["origen"].map(lambda o: ORIGEN_TXT.get(o, "—"))
         editado = st.data_editor(
-            df, hide_index=True, key="tabla", num_rows="dynamic", width="stretch",
+            df, hide_index=True, key=f"tabla_{st.session_state.get('ver_tabla', 0)}", num_rows="dynamic",
+            width="stretch",
             column_config={
                 "fecha": st.column_config.DateColumn("Fecha", format="DD/MM/YYYY", required=True),
                 "descripcion": st.column_config.TextColumn("Descripción", required=True),
-                "monto": st.column_config.NumberColumn("Monto", format="dollar", min_value=0, required=True),
+                "monto": st.column_config.NumberColumn("Monto", format="dollar", min_value=0.01, max_value=1_000_000, required=True),
                 "categoria": st.column_config.SelectboxColumn("Categoría", options=CATEGORIAS, required=True),
                 "subtipo": st.column_config.SelectboxColumn("Subtipo", options=["—", "ahorro", "deuda"], help="Solo para Ahorro/Deudas"),
+                "origen": st.column_config.TextColumn("Clasificó", disabled=True,
+                                                      help="Quién eligió la categoría: la IA, el diccionario local o tú."),
             })
         nuevos = []
-        for r in editado.to_dict("records"):
+        for idx, r in editado.iterrows():
             if pd.isna(r.get("monto")) or not r.get("descripcion") or pd.isna(r.get("fecha")):
                 continue
             sub = r.get("subtipo") if r.get("subtipo") in ("ahorro", "deuda") else None
+            cat = r["categoria"] or "Deseos"
+            if isinstance(idx, int) and 0 <= idx < len(origen_raw) and cat == cat_original[idx]:
+                origen = origen_raw[idx]
+            else:
+                origen = "manual"
             nuevos.append({"monto": float(r["monto"]), "descripcion": str(r["descripcion"]),
-                           "fecha": pd.Timestamp(r["fecha"]).date().isoformat(),
-                           "categoria": r["categoria"] or "Deseos",
-                           "subtipo": sub if r["categoria"] == "Ahorro/Deudas" else None})
+                           "fecha": pd.Timestamp(r["fecha"]).date().isoformat(), "categoria": cat,
+                           "subtipo": sub if cat == "Ahorro/Deudas" else None, "origen": origen})
         viejos = [{k: g.get(k) for k in ("monto", "descripcion", "fecha", "categoria", "subtipo")}
                   for g in estado["gastos"]]
         for g in viejos:
             g["monto"] = float(g["monto"])
         clave_orden = lambda g: (g["fecha"], g["descripcion"], g["monto"])
-        if sorted(nuevos, key=clave_orden) != sorted(viejos, key=clave_orden):
+        sin_origen = lambda lista: sorted(({k: g[k] for k in g if k != "origen"} for g in lista), key=clave_orden)
+        if sin_origen(nuevos) != sin_origen(viejos):
+            if len(nuevos) < len(viejos):
+                st.session_state.respaldo = [dict(g) for g in estado["gastos"]]
+                st.session_state.n_borrados = len(viejos) - len(nuevos)
             estado["gastos"] = nuevos
+            st.session_state.ver_tabla = st.session_state.get("ver_tabla", 0) + 1
             guardar()
             st.rerun()
 
@@ -414,7 +481,7 @@ with t_hist:
         ingresos = pd.DataFrame([{"Mes": r["Mes"], "Ingreso": m["ingreso"]}
                                  for r, m in zip(dfl.drop_duplicates("Mes").to_dict("records"), meses)])
         orden_meses = list(dict.fromkeys(dfl.sort_values("orden")["Mes"]))
-        barras = alt.Chart(dfl).mark_bar(size=40, stroke="#FFFFFF", strokeWidth=1).encode(
+        barras = alt.Chart(dfl).mark_bar(size=34, stroke="#16161A", strokeWidth=0.6).encode(
             x=alt.X("Mes:N", sort=orden_meses, title=None, axis=alt.Axis(labelAngle=0)),
             y=alt.Y("sum(Monto):Q", title="MXN", axis=alt.Axis(format="$,.0f")),
             color=alt.Color("Categoría:N",
@@ -424,16 +491,18 @@ with t_hist:
                             legend=alt.Legend(orient="top", title=None)),
             order=alt.Order("Categoría:N"),
             tooltip=["Mes", "Categoría", alt.Tooltip("Monto:Q", format="$,.2f")])
-        linea = alt.Chart(ingresos).mark_tick(color="#16161A", thickness=3, size=56).encode(
+        linea = alt.Chart(ingresos).mark_point(shape="circle", filled=True, fill="#FFFFFF", stroke="#16161A",
+                                               strokeWidth=4, size=240, opacity=1).encode(
             x=alt.X("Mes:N", sort=orden_meses), y="Ingreso:Q",
             tooltip=[alt.Tooltip("Ingreso:Q", format="$,.2f")])
         grafica = (barras + linea).properties(height=300).configure(background="transparent").configure_view(
-            stroke=None).configure_axis(labelFont="Outfit", titleFont="Outfit", labelColor="#45454D",
+            stroke=None).configure_axis(labelFont="DM Mono", labelFontSize=12, titleFont="Outfit", labelColor="#45454D",
                                         titleColor="#45454D", gridColor="#E4E4E0", domainColor="#BDBDB7",
-                                        tickColor="#BDBDB7").configure_legend(labelFont="Outfit",
+                                        tickColor="#BDBDB7").configure_legend(labelFont="Outfit", labelFontSize=13,
+                                                                              symbolType="square", symbolSize=140,
                                                                               labelColor="#16161A")
         st.altair_chart(grafica, width="stretch")
-        st.caption("La raya negra marca el ingreso del mes.")
+        st.caption("El círculo blanco marca tu ingreso de cada mes: si la barra lo pasa, gastaste de más.")
 
         tabla = pd.DataFrame([{
             "Mes": f"{MESES[int(m['mes'][5:]) - 1].capitalize()} {m['mes'][:4]}", "Ingreso": m["ingreso"],
@@ -448,7 +517,7 @@ with t_hist:
     pinta('<h3 class="sub">Descargar reportes</h3>')
     d1, d2, _ = st.columns([1, 1, 2])
     d1.download_button("Descargar gastos (CSV)", reportes.exportar_csv(estado["gastos"]),
-                       file_name="finai_gastos.csv", mime="text/csv", width="stretch",
+                       file_name=f"finai_gastos_{date.today().isoformat()}.csv", mime="text/csv", width="stretch",
                        disabled=not estado["gastos"])
     try:
         pdf = reportes.reporte_pdf(estado["ingreso"], estado["gastos"], periodo, fecha_ref)
