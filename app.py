@@ -13,7 +13,7 @@ import streamlit as st
 from finai import datos, metas, motor, nlp, reportes
 from finai.estilos import CSS, ESTADO_COLOR, ESTADOS, LINEAS, REGLA_COLOR
 
-st.set_page_config(page_title="FinAI", page_icon="💳", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="FinAI", page_icon=":material/directions_subway:", layout="wide", initial_sidebar_state="expanded")
 st.markdown(CSS, unsafe_allow_html=True)
 
 CATEGORIAS = motor.CATEGORIAS
@@ -69,6 +69,24 @@ def guardar():
     datos.guardar(st.session_state.estado)
 
 
+def cargar_ejemplo():
+    """Carga una semana de ejemplo para conocer la app."""
+    hoy = date.today()
+    lunes = hoy - timedelta(days=hoy.weekday())
+    ej = [(120, "Pasaje del metro", 0), (350, "Compra de la despensa", 1), (45, "Café en la cafetería", 1),
+          (180, "Boletos del cine", 3), (60, "Papitas y refresco", 2), (200, "Aparté para mi alcancía", 2)]
+    est_ = st.session_state.estado
+    est_["ingreso"] = {"monto": 1500.0, "frecuencia": "semanal"}
+    est_["gastos"] = []
+    cl = nlp.clasificar_lote([d for _, d, _ in ej], st.session_state.get("usar_gemini", True))
+    for m, d, off in ej:
+        r = cl[d]
+        est_["gastos"].append({"monto": m, "descripcion": d, "fecha": (lunes + timedelta(days=off)).isoformat(),
+                               "categoria": r["categoria"], "subtipo": r["subtipo"]})
+    guardar()
+    st.rerun()
+
+
 # ------------------------------------------------------------ estado persistente
 if "estado" not in st.session_state:
     st.session_state.estado = datos.cargar()
@@ -79,7 +97,7 @@ estado.setdefault("metas", [])
 with st.sidebar:
     pinta("""
     <div class="marca">
-      <span class="marca-logo" aria-hidden="true">F</span>
+      <span class="marca-logo" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M11 27 L20 18 L29 13" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="27" r="4.5" fill="#fff"/><circle cx="29" cy="13" r="4.5" fill="#fff"/><circle cx="20" cy="18" r="2.6" fill="#B0136E"/></svg></span>
       <span class="marca-txt"><span class="marca-nombre" translate="no">FinAI</span>
       <span class="marca-sub">Asistente de gastos personales</span></span>
     </div>""")
@@ -90,7 +108,7 @@ with st.sidebar:
     monto = st.number_input("Monto (MXN)", min_value=0.0, value=float(ing["monto"]), step=100.0)
     frecuencia = st.selectbox("Frecuencia", frecuencias, index=frecuencias.index(ing["frecuencia"]),
                               format_func=str.capitalize)
-    if st.button("Guardar ingreso", width="stretch", type="primary"):
+    if st.button("Guardar ingreso", width="stretch", type="secondary" if estado["ingreso"] else "primary"):
         estado["ingreso"] = {"monto": monto, "frecuencia": frecuencia}
         guardar()
         st.toast("Ingreso guardado")
@@ -99,7 +117,7 @@ with st.sidebar:
     periodo = st.radio("Periodo", ["semanal", "mensual"], horizontal=True, format_func=str.capitalize,
                        label_visibility="collapsed")
     fecha_ref = st.date_input("Fecha de referencia", value=date.today(), format="DD/MM/YYYY")
-    usar_gemini = st.toggle("Clasificar con IA (Gemini)", value=True,
+    usar_gemini = st.toggle("Clasificar con IA (Gemini)", value=True, key="usar_gemini",
                             help="Encendido: se envía a Google Gemini solo el texto del gasto (y el de las "
                                  "recomendaciones para redactarlas). Todas las cuentas las hace FinAI. "
                                  "Apagado, o sin llave/internet: se usa el diccionario local.")
@@ -107,22 +125,10 @@ with st.sidebar:
     st.markdown('<p class="lateral-titulo">Datos</p>', unsafe_allow_html=True)
     c_a = c_b = st
     if c_a.button("Cargar ejemplo", width="stretch"):
-        hoy = date.today()
-        lunes = hoy - timedelta(days=hoy.weekday())
-        ej = [(120, "Pasaje del metro", 0), (350, "Compra de la despensa", 1), (45, "Café en la cafetería", 1),
-              (180, "Boletos del cine", 3), (60, "Papitas y refresco", 2), (200, "Aparté para mi alcancía", 2)]
-        estado["ingreso"] = {"monto": 1500.0, "frecuencia": "semanal"}
-        estado["gastos"] = []
-        cl = nlp.clasificar_lote([d for _, d, _ in ej], usar_gemini)
-        for m, d, off in ej:
-            r = cl[d]
-            estado["gastos"].append({"monto": m, "descripcion": d, "fecha": (lunes + timedelta(days=off)).isoformat(),
-                                     "categoria": r["categoria"], "subtipo": r["subtipo"]})
-        guardar()
-        st.rerun()
+        cargar_ejemplo()
     with st.popover("Borrar todos los gastos", width="stretch"):
         st.write("Se eliminarán todos tus gastos registrados. No se puede deshacer.")
-        if st.button("Sí, borrar todo", type="primary", width="stretch"):
+        if st.button("Sí, borrar todo", width="stretch"):
             estado["gastos"] = []
             guardar()
             st.rerun()
@@ -131,9 +137,18 @@ if not estado["ingreso"]:
     pinta("""
     <section class="vacio">
       <h1>Empieza por tu ingreso</h1>
-      <p>Escribe cuánto recibes y cada cuándo en la barra lateral y presiona <b>Guardar ingreso</b>.
-      Con eso FinAI puede comparar tus gastos contra la regla 50/30/20.</p>
+      <p>Dime cuánto recibes y cada cuándo. Con eso FinAI compara tus gastos contra la regla 50/30/20.</p>
     </section>""")
+    with st.form("ingreso_inicial", border=False):
+        v1, v2, v3 = st.columns([1.2, 1.2, 1], vertical_alignment="bottom")
+        m0 = v1.number_input("Monto (MXN)", min_value=0.0, value=1500.0, step=100.0)
+        f0 = v2.selectbox("Frecuencia", list(motor.DIAS_FRECUENCIA), index=1, format_func=str.capitalize)
+        if v3.form_submit_button("Guardar ingreso", type="primary", width="stretch") and m0 > 0:
+            estado["ingreso"] = {"monto": m0, "frecuencia": f0}
+            guardar()
+            st.rerun()
+    if st.button("Prefiero ver un ejemplo primero", type="tertiary"):
+        cargar_ejemplo()
     st.stop()
 
 # ------------------------------------------------------------ inferencia (RF04, RF05)
@@ -293,7 +308,9 @@ with t_resumen:
 # ---------------- Movimientos: tabla editable
 with t_mov:
     if not estado["gastos"]:
-        pinta('<p class="tenue">Aún no registras gastos. Usa el formulario de arriba o carga el ejemplo desde la barra lateral.</p>')
+        pinta('<p class="tenue">Aún no registras gastos. Escribe el primero en «Registrar un gasto», arriba.</p>')
+        if st.button("Cargar una semana de ejemplo", key="ej_mov"):
+            cargar_ejemplo()
     else:
         st.caption("¿Una categoría está mal? Cámbiala en la tabla. Para borrar un gasto, marca la casilla de su "
                    "fila (a la izquierda) y usa el ícono de basura que aparece arriba de la tabla.")
@@ -370,16 +387,20 @@ with t_metas:
               <span>Racha: {pg['racha_semanas']} semana(s) seguidas ahorrando</span>{sugerido}</div>
               <div class="insignias">{insignias}</div>
             </div>""")
-            if st.button(f"Eliminar meta «{meta['nombre']}»", key="del_" + meta["id"], type="tertiary"):
-                estado["metas"] = [m for m in estado["metas"] if m["id"] != meta["id"]]
-                guardar()
-                st.rerun()
+            with st.popover(f"Eliminar meta «{meta['nombre']}»"):
+                st.write("Se eliminará la meta; tus gastos y ahorros registrados no cambian.")
+                if st.button("Sí, eliminar", key="del_" + meta["id"]):
+                    estado["metas"] = [m for m in estado["metas"] if m["id"] != meta["id"]]
+                    guardar()
+                    st.rerun()
 
 # ---------------- Historial y reportes
 with t_hist:
     meses = reportes.resumen_mensual(estado["ingreso"], estado["gastos"])
     if not meses:
         pinta('<p class="tenue">El historial aparece cuando registras gastos.</p>')
+        if st.button("Cargar una semana de ejemplo", key="ej_hist"):
+            cargar_ejemplo()
     else:
         pinta('<h3 class="sub">Gasto por mes y categoría</h3>')
         largo = []
@@ -387,17 +408,17 @@ with t_hist:
             a, mm = m["mes"].split("-")
             etiqueta = f"{MESES_CORTOS[int(mm) - 1]} {a[2:]}"
             for cat, clave in (("Necesidades", "necesidades"), ("Deseos", "deseos"),
-                               ("Gastos Hormiga", "hormiga"), ("Ahorro", "ahorro"), ("Deudas", "deuda")):
+                               ("Gastos hormiga", "hormiga"), ("Ahorro", "ahorro"), ("Deudas", "deuda")):
                 largo.append({"Mes": etiqueta, "orden": m["mes"], "Categoría": cat, "Monto": m[clave]})
         dfl = pd.DataFrame(largo)
         ingresos = pd.DataFrame([{"Mes": r["Mes"], "Ingreso": m["ingreso"]}
                                  for r, m in zip(dfl.drop_duplicates("Mes").to_dict("records"), meses)])
         orden_meses = list(dict.fromkeys(dfl.sort_values("orden")["Mes"]))
-        barras = alt.Chart(dfl).mark_bar(size=40).encode(
+        barras = alt.Chart(dfl).mark_bar(size=40, stroke="#FFFFFF", strokeWidth=1).encode(
             x=alt.X("Mes:N", sort=orden_meses, title=None, axis=alt.Axis(labelAngle=0)),
             y=alt.Y("sum(Monto):Q", title="MXN", axis=alt.Axis(format="$,.0f")),
             color=alt.Color("Categoría:N",
-                            scale=alt.Scale(domain=["Necesidades", "Deseos", "Gastos Hormiga", "Ahorro", "Deudas"],
+                            scale=alt.Scale(domain=["Necesidades", "Deseos", "Gastos hormiga", "Ahorro", "Deudas"],
                                             range=[LINEAS["Necesidades"], LINEAS["Deseos"], LINEAS["Gastos Hormiga"],
                                                    LINEAS["Ahorro"], LINEAS["Deudas"]]),
                             legend=alt.Legend(orient="top", title=None)),

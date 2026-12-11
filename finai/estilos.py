@@ -28,8 +28,8 @@ ESTADO_COLOR = {
 # Color de la insignia de cada regla: la linea de la categoria que vigila
 REGLA_COLOR = {
     "R1": ("#DA291C", "#FFFFFF"), "R2": ("#FFD100", "#16161A"), "R3": ("#E87722", "#16161A"),
-    "R4": ("#009A44", "#FFFFFF"), "R5": ("#005EB8", "#FFFFFF"), "R6": ("#6E4535", "#FFFFFF"),
-    "E5": ("#009A44", "#FFFFFF"),
+    "R4": ("#009A44", "#16161A"), "R5": ("#005EB8", "#FFFFFF"), "R6": ("#6E4535", "#FFFFFF"),
+    "E5": ("#009A44", "#16161A"),
 }
 
 CSS = """
@@ -39,7 +39,7 @@ CSS = """
 :root{
   --suelo:#F2F2EF; --hoja:#FFFFFF; --tinta:#16161A; --tinta-2:#45454D; --tenue:#62626B;
   --borde:#D9D9D4; --via:#CFCFCA;
-  --rosa:#C8105F; --rosa-hover:#A80D50; --rosa-suave:#FBE3EE;
+  --rosa:#B0136E; --rosa-hover:#8F0F59; --rosa-suave:#F8E0EE;
   --rojo:#C4211A;
   --ease-out:cubic-bezier(0.23, 1, 0.32, 1);
   --t:160ms;
@@ -68,11 +68,11 @@ button:focus-visible, a:focus-visible, [role="tab"]:focus-visible, input:focus-v
 }
 
 /* ---------- barra lateral (tema oscuro desde config.toml) ---------- */
-[data-testid="stSidebar"] > div{ padding-top:1.4rem; }
+[data-testid="stSidebarUserContent"]{ padding-top:.25rem; }
 .marca{ display:flex; align-items:center; gap:.7rem; padding-bottom:1.1rem; margin-bottom:.3rem;
   border-bottom:1px solid #34343B; }
-.marca-logo{ width:40px; height:40px; border-radius:10px; background:var(--rosa); color:#fff;
-  display:grid; place-items:center; font-weight:700; font-size:1.25rem; letter-spacing:-.02em; }
+.marca-logo{ width:40px; height:40px; border-radius:10px; background:var(--rosa); display:block; }
+.marca-logo svg{ width:40px; height:40px; display:block; }
 .marca-txt{ display:flex; flex-direction:column; line-height:1.15; }
 .marca-nombre{ font-size:1.35rem; font-weight:600; color:#FFFFFF; letter-spacing:-.02em; }
 .marca-sub{ font-size:.8rem; color:#A9A9B0; }
@@ -92,7 +92,7 @@ button:focus-visible, a:focus-visible, [role="tab"]:focus-visible, input:focus-v
     background:var(--rosa-hover); border-color:var(--rosa-hover);
   }
 }
-.stButton > button[kind="tertiary"]{ min-height:32px; padding:0; color:var(--tenue); font-size:.85rem;
+.stButton > button[kind="tertiary"]{ min-height:44px; padding:0; color:var(--tenue); font-size:.85rem;
   text-decoration:underline; text-underline-offset:3px; }
 
 /* pestañas */
@@ -103,10 +103,12 @@ button:focus-visible, a:focus-visible, [role="tab"]:focus-visible, input:focus-v
 [data-baseweb="tab-highlight"]{ background:var(--rosa) !important; height:3px !important; border-radius:3px; }
 [data-baseweb="tab-border"]{ display:none; }
 [data-testid="stTabs"] [role="tabpanel"]{ padding-top:1.5rem; }
-[data-testid="stExpander"] details{ border-radius:14px; background:var(--hoja); }
+[data-testid="stExpander"] details{ border-radius:16px; background:var(--hoja); }
+[data-testid="stCaptionContainer"]{ max-width:75ch; }
+[data-testid="stSidebarHeader"]{ height:2.5rem; padding-top:.5rem; }
 
 /* ---------- encabezado: estado como ruta ---------- */
-.estado{ background:var(--hoja); border:1px solid var(--borde); border-radius:16px; padding:1.75rem 2rem 1.5rem; }
+.estado{ background:var(--hoja); border:1px solid var(--borde); border-radius:16px; padding:1.25rem 1.75rem 1.2rem; }
 .estado-cab{ display:flex; justify-content:space-between; align-items:baseline; gap:1rem; flex-wrap:wrap; }
 .estado h1{ font-size:2.5rem; font-weight:600; letter-spacing:-.03em; line-height:1.05; margin:0; padding:0; }
 .estado-periodo{ font-size:.95rem; color:var(--tinta-2); margin:0; }
@@ -134,12 +136,12 @@ button:focus-visible, a:focus-visible, [role="tab"]:focus-visible, input:focus-v
 .cifra{ display:flex; flex-direction:column; gap:.2rem; padding:1.1rem 1.4rem; border-left:1px solid var(--borde); min-width:0; }
 .cifra:first-child{ border-left:none; }
 .cifra-et{ font-size:.85rem; color:var(--tinta-2); font-weight:500; }
-.cifra-val{ font-family:'DM Mono', monospace; font-size:1.55rem; font-weight:500; letter-spacing:-.02em;
+.cifra-val{ font-family:'DM Mono', monospace; font-size:1.75rem; font-weight:500; letter-spacing:-.02em;
   font-variant-numeric:tabular-nums; color:var(--tinta); white-space:nowrap; }
 .cifra-val.neg{ color:var(--rojo); }
-.cifra-nota{ font-size:.8rem; color:var(--tenue); }
+.cifra-nota{ font-size:.85rem; color:var(--tenue); }
 
-h2.seccion{ font-size:1.35rem; font-weight:600; letter-spacing:-.01em; margin:0 0 .25rem; padding:0; }
+h2.seccion{ font-size:1.35rem; font-weight:600; letter-spacing:-.01em; margin:0 0 .75rem; padding:0; }
 h3.sub{ font-size:1.15rem; font-weight:600; margin:0 0 .35rem; padding:0; }
 .tenue{ color:var(--tenue); font-size:.95rem; }
 .vacio{ background:var(--hoja); border:1px solid var(--borde); border-radius:16px; padding:2.5rem; max-width:640px; }
@@ -160,8 +162,8 @@ h3.sub{ font-size:1.15rem; font-weight:600; margin:0 0 .35rem; padding:0; }
 .linea-relleno{ position:absolute; left:0; top:0; bottom:0; border-radius:10px; }
 .linea-tren{ position:absolute; top:50%; width:18px; height:18px; border-radius:50%; transform:translate(-50%,-50%);
   border:4px solid var(--hoja); z-index:2; }
-.linea-limite{ position:absolute; top:50%; width:20px; height:20px; border-radius:50%; transform:translate(-50%,-50%);
-  background:var(--hoja); border:4px solid var(--tinta); z-index:1; }
+.linea-limite{ position:absolute; top:50%; width:24px; height:24px; border-radius:50%; transform:translate(-50%,-50%);
+  background:transparent; border:4px solid var(--tinta); box-shadow:0 0 0 2px var(--hoja); z-index:3; }
 .linea-ref{ font-size:.8rem; color:var(--tenue); min-width:5.2rem; text-align:right; }
 .linea-pie{ display:flex; justify-content:space-between; gap:1rem; font-size:.82rem; color:var(--tenue); }
 .linea-pie .monto{ font-family:'DM Mono', monospace; font-variant-numeric:tabular-nums; color:var(--tinta-2); }
@@ -171,7 +173,7 @@ h3.sub{ font-size:1.15rem; font-weight:600; margin:0 0 .35rem; padding:0; }
 
 /* ---------- avisos (recomendaciones) ---------- */
 .aviso-r{ display:grid; grid-template-columns:auto 1fr; gap:1rem; padding:1.15rem 1.25rem; margin-bottom:.75rem;
-  background:var(--hoja); border:1px solid var(--borde); border-radius:14px; }
+  background:var(--hoja); border:1px solid var(--borde); border-radius:16px; }
 .insignia-r{ width:44px; height:44px; border-radius:11px; display:grid; place-items:center;
   font-weight:700; font-size:1rem; letter-spacing:-.01em; }
 .aviso-r h4{ font-size:1.05rem; font-weight:600; margin:0; padding:0; }
@@ -186,11 +188,11 @@ h3.sub{ font-size:1.15rem; font-weight:600; margin:0 0 .35rem; padding:0; }
 .meta-cab .num{ font-size:1rem; color:var(--tinta-2); }
 .meta-cab .num b{ color:var(--tinta); font-weight:500; }
 .meta .ruta-caja{ margin-top:1.1rem; }
-.meta .ruta .nom{ font-size:.78rem; }
+.meta .ruta .nom{ font-size:.8125rem; }
 .meta .ruta li.actual .nom{ font-size:.85rem; }
 .meta-datos{ display:flex; flex-wrap:wrap; gap:.3rem 1.4rem; font-size:.85rem; color:var(--tinta-2); margin-top:.9rem; }
 .insignias{ display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.8rem; }
-.insignia{ font-size:.78rem; padding:.3rem .7rem; border-radius:6px; border:1px solid var(--borde); color:var(--tenue); }
+.insignia{ font-size:.8125rem; padding:.3rem .7rem; border-radius:6px; border:1px solid var(--borde); color:var(--tenue); }
 .insignia.si{ background:var(--tinta); border-color:var(--tinta); color:#FFFFFF; font-weight:500; }
 
 @media (max-width: 900px){
@@ -199,7 +201,7 @@ h3.sub{ font-size:1.15rem; font-weight:600; margin:0 0 .35rem; padding:0; }
   .cifras{ grid-template-columns:repeat(2, 1fr); }
   .cifra:nth-child(3){ border-left:none; }
   .cifra:nth-child(n+3){ border-top:1px solid var(--borde); }
-  .ruta .nom{ font-size:.72rem; }
+  .ruta .nom{ font-size:.8125rem; }
 }
 @media (prefers-reduced-motion: reduce){
   *{ transition-duration:0ms !important; }
