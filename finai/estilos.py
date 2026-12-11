@@ -37,7 +37,7 @@ CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300..700&family=DM+Mono:wght@400;500&display=swap');
 
 :root{
-  --suelo:#F2F2EF; --hoja:#FFFFFF; --tinta:#16161A; --tinta-2:#45454D; --tenue:#62626B;
+  --suelo:#F2F2EF; --hoja:#FFFFFF; --tinta:#16161A; --tinta-2:#38383F; --tenue:#4F4F57;
   --borde:#D9D9D4; --via:#CFCFCA;
   --rosa:#B0136E; --rosa-hover:#8F0F59; --rosa-suave:#F8E0EE;
   --rojo:#C4211A;
@@ -112,12 +112,14 @@ select:focus-visible, summary:focus-visible, [role="combobox"]:focus-visible{
 [data-testid="stTabs"] [role="tabpanel"]{ padding-top:1.5rem; }
 [data-testid="stExpander"] details{ border-radius:16px; background:var(--hoja); }
 [data-testid="stCaptionContainer"]{ max-width:75ch; }
+[data-testid="InputInstructions"]{ display:none; }  /* pista en inglés "Press Enter to submit form" */
+[data-testid="stCaptionContainer"] p{ font-size:.9375rem; color:var(--tenue); }
 [data-testid="stSidebarHeader"]{ height:2.5rem; padding-top:.5rem; }
 
 /* ---------- encabezado: estado como ruta ---------- */
 .estado{ background:var(--hoja); border:1px solid var(--borde); border-radius:16px; padding:1.25rem 1.75rem 1.2rem; }
 .estado-cab{ display:flex; justify-content:space-between; align-items:baseline; gap:1rem; flex-wrap:wrap; }
-.estado h1{ font-size:2.5rem; font-weight:600; letter-spacing:-.03em; line-height:1.05; margin:0; padding:0; }
+.estado h1{ font-size:2.25rem; font-weight:600; letter-spacing:-.03em; line-height:1.05; margin:0; padding:0; }
 .estado-periodo{ font-size:.95rem; color:var(--tinta-2); margin:0; }
 .estado-frase{ font-size:1.2rem; margin:.55rem 0 0; color:var(--tinta); }
 .estado-frase b{ font-family:'DM Mono', monospace; font-weight:500; font-variant-numeric:tabular-nums; }
@@ -172,9 +174,11 @@ h3.sub{ font-size:1.15rem; font-weight:600; margin:0 0 .35rem; padding:0; }
 .linea-limite{ position:absolute; top:50%; width:24px; height:24px; border-radius:50%; transform:translate(-50%,-50%);
   background:transparent; border:4px solid var(--tinta); box-shadow:0 0 0 2px var(--hoja); z-index:3; }
 .linea-ref{ font-size:.8rem; color:var(--tenue); min-width:5.2rem; text-align:right; }
-.linea-pie{ display:flex; justify-content:space-between; gap:1rem; font-size:.82rem; color:var(--tenue); }
+.linea-pie{ display:flex; justify-content:space-between; gap:1rem; font-size:.875rem; color:var(--tenue); }
 .linea-pie .monto{ font-family:'DM Mono', monospace; font-variant-numeric:tabular-nums; color:var(--tinta-2); }
 .linea.fuera .linea-pie .aviso{ color:var(--rojo); font-weight:500; }
+.linea-pie .aviso.bien{ color:#00703A; font-weight:500; }
+.linea-guia{ font-size:.8125rem !important; color:var(--tenue); margin:.15rem 0 0 !important; }
 .linea-pie .aviso svg{ width:13px; height:13px; vertical-align:-2px; margin-right:.2rem; }
 .linea.anidada{ margin-left:1.6rem; }
 
@@ -195,12 +199,25 @@ h3.sub{ font-size:1.15rem; font-weight:600; margin:0 0 .35rem; padding:0; }
   border-radius:999px; padding:0 .5rem; margin-left:.25rem; vertical-align:1px; white-space:nowrap; }
 
 /* ---------- avisos (recomendaciones) ---------- */
-.aviso-r{ display:grid; grid-template-columns:auto 1fr; gap:1rem; padding:1.15rem 1.25rem; margin-bottom:.75rem;
-  background:var(--hoja); border:1px solid var(--borde); border-radius:16px; }
+.aviso-r{ padding:1.15rem 1.25rem; margin-bottom:.75rem; background:var(--hoja); border:1px solid var(--borde);
+  border-left:6px solid var(--tinta); border-radius:16px; }
+.aviso-r .consejo{ font-size:1.05rem; color:var(--tinta); }
+.cadena-n{ font-size:.875rem; color:var(--tinta-2); }
+
+/* ---------- mis gastos en tarjetas ---------- */
+.movs{ list-style:none; margin:0 0 1rem !important; padding:0 !important; background:var(--hoja); border:1px solid var(--borde); border-radius:16px; }
+.mov{ display:flex; align-items:center; gap:.8rem; padding:.85rem 1.1rem !important; margin:0 !important; border-top:1px solid #ECECE8; }
+.mov:first-child{ border-top:none; }
+.mov::marker{ content:none; }
+.mov-txt{ display:flex; flex-direction:column; min-width:0; flex:1; }
+.mov-txt b{ font-weight:500; font-size:1rem; overflow-wrap:anywhere; }
+.mov-txt span{ font-size:.875rem; color:var(--tenue); }
+.mov-monto{ font-size:1.1rem; font-weight:500; white-space:nowrap; flex:none; }
+.meta-falta{ font-size:1.15rem; margin:.4rem 0 0; }
 .insignia-r{ width:44px; height:44px; border-radius:11px; display:grid; place-items:center;
   font-weight:700; font-size:1rem; letter-spacing:-.01em; }
 .aviso-r h4{ font-size:1.05rem; font-weight:600; margin:0; padding:0; }
-.aviso-r .cuando{ font-size:.8rem; color:var(--tenue); margin:.1rem 0 .5rem; }
+.aviso-r .cuando{ font-size:.8125rem; color:var(--tenue); margin:.5rem 0 0; }
 .aviso-r p{ margin:0 0 .45rem; line-height:1.5; font-size:.95rem; }
 .aviso-r .porque{ font-size:.88rem; color:var(--tinta-2); padding-top:.5rem; margin-top:.4rem; border-top:1px solid #ECECE8; }
 
@@ -238,7 +255,6 @@ h3.sub{ font-size:1.15rem; font-weight:600; margin:0 0 .35rem; padding:0; }
   .ruta li:not(.actual) .nom{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
   .linea.anidada{ margin-left:.9rem; }
   .linea-ref{ min-width:0; }
-  .aviso-r{ grid-template-columns:1fr; gap:.6rem; }
   [data-baseweb="tab-list"]{ gap:1.25rem; }
   .cadena-est{ margin-left:0; }
 }

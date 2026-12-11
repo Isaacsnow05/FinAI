@@ -48,6 +48,7 @@ def pinta(texto):
     st.markdown(h(texto), unsafe_allow_html=True)
 
 
+NOMBRE_CAT = {"Deseos": "Gustos", "Gastos Hormiga": "Gastos hormiga", "Ahorro/Deudas": "Ahorro o deudas"}
 ORIGEN_TXT = {"gemini": "IA (Gemini)", "cache": "IA (Gemini)", "diccionario": "Diccionario",
               "sin_coincidencia": "Revisar", "manual": "Tú"}
 
@@ -124,7 +125,7 @@ with st.sidebar:
     periodo = st.radio("Periodo", ["semanal", "mensual"], horizontal=True, format_func=str.capitalize,
                        label_visibility="collapsed")
     fecha_ref = st.date_input("Fecha de referencia", value=date.today(), format="DD/MM/YYYY")
-    usar_gemini = st.toggle("Clasificar con IA (Gemini)", value=True, key="usar_gemini",
+    usar_gemini = st.toggle("Usar IA para entender mis gastos", value=True, key="usar_gemini",
                             help="Encendido: se envía a Google Gemini solo el texto del gasto (y el de las "
                                  "recomendaciones para redactarlas). Todas las cuentas las hace FinAI. "
                                  "Apagado, o sin llave/internet: se usa el diccionario local.")
@@ -169,55 +170,70 @@ hch = res["resumen"]
 est = res["estado"]
 color = ESTADO_COLOR.get(est, "#009A44")
 traza_estado = next((t for t in res["traza"] if t["regla"].startswith("E")), None)
-nombres_alerta = [a["nombre"] for a in res["alertas"]]
 
-if nombres_alerta:
-    diagnostico = "Puntos a revisar: " + ", ".join(n.lower() for n in nombres_alerta) + "."
-else:
-    diagnostico = "Tus gastos están dentro de los límites recomendados."
-
-if hch["saldo"] >= 0:
-    frase = f"Te quedan <b>{dinero(hch['saldo'])}</b> de <b>{dinero(hch['ingreso'])}</b> de este periodo."
-else:
-    frase = f"Llevas <b>{dinero(-hch['saldo'])}</b> gastados de más en este periodo."
-
+# Frase corta de "vas bien / vas mal" para cada estado del motor
+VEREDICTO = {"Saludable": "Vas bien", "Atención": "Vas bien, pero con cuidado",
+             "Riesgo moderado": "Cuidado: estás gastando de más", "Riesgo alto": "Peligro: así no te va a alcanzar",
+             "Crítico": "Ya gastaste más de lo que ganas"}
+ingreso_p = hch["ingreso"]
 dias_total = (motor.a_fecha(hch["fin"]) - motor.a_fecha(hch["inicio"])).days + 1
+dias_rest = max(0, dias_total - hch["dias_transcurridos"])
+nombre_periodo = "semana" if periodo == "semanal" else "mes"
+faltan = (f"faltan {dias_rest} día{'s' if dias_rest != 1 else ''} para que acabe la {nombre_periodo}" if dias_rest
+          else f"hoy termina la {nombre_periodo}")
+if hch["saldo"] >= 0:
+    frase = f"Te quedan <b>{dinero(hch['saldo'])}</b> de <b>{dinero(ingreso_p)}</b> · {faltan}."
+else:
+    frase = f"Ya gastaste <b>{dinero(-hch['saldo'])}</b> más de lo que tienes · {faltan}."
+
+if hch["saldo"] > 0 and dias_rest:
+    consejo = f"Para no pasarte, gasta máximo <b>{dinero(hch['saldo'] / dias_rest)}</b> al día lo que queda de la {nombre_periodo}."
+elif hch["saldo"] <= 0:
+    consejo = "Intenta no gastar más en esta " + nombre_periodo + ", salvo lo indispensable."
+else:
+    consejo = ""
+
 pinta(f"""
 <section class="estado">
   <div class="estado-cab">
-    <h1>{est}</h1>
-    <p class="estado-periodo">{"Semana" if periodo == "semanal" else "Mes"} del {rango(hch['inicio'], hch['fin'])} · día {hch['dias_transcurridos']} de {dias_total}</p>
+    <h1>{VEREDICTO.get(est, est)}</h1>
+    <p class="estado-periodo">{nombre_periodo.capitalize()} del {rango(hch['inicio'], hch['fin'])}</p>
   </div>
   <p class="estado-frase">{frase}</p>
-  <p class="estado-diag">{html.escape(diagnostico)}</p>
-  {ruta(ESTADOS, ESTADOS.index(est) if est in ESTADOS else 0, color, "Estado financiero del periodo")}
+  {f'<p class="estado-diag">{consejo}</p>' if consejo else ''}
+  {ruta(ESTADOS, ESTADOS.index(est) if est in ESTADOS else 0, color, "Semáforo de tus finanzas")}
 </section>""")
 
 # ------------------------------------------------------------ cifras (RF07)
 gastado = hch["gasto_total"] - hch["g_ahorro"]
-nota_gastado = (f"además apartaste {dinero(hch['g_ahorro'])} para ahorrar" if hch["g_ahorro"] > 0
-                else f"{hch['n_gastos']} movimiento(s)")
+nota_gastado = (f"y además guardaste {dinero(hch['g_ahorro'])}" if hch["g_ahorro"] > 0
+                else f"{hch['n_gastos']} gasto(s) registrados")
 ritmo = hch["gasto_total"] / hch["dias_transcurridos"]
-nota_proy = (f"si sigues a {dinero(ritmo)} por día los {dias_total} días" if hch["dias_transcurridos"] >= 3
-             else "estimación inicial: aún van pocos días")
+proy = hch["saldo_proyectado"]
+if hch["dias_transcurridos"] < 3:
+    nota_proy = "cálculo inicial: aún van pocos días"
+elif proy < 0:
+    nota_proy = f"a este ritmo ({dinero(ritmo)} al día) te faltarían {dinero(-proy)}"
+else:
+    nota_proy = f"a este ritmo ({dinero(ritmo)} al día) te sobrarían {dinero(proy)}"
 saldo_cls = "neg" if hch["saldo"] < 0 else ""
-proy_cls = "neg" if hch["saldo_proyectado"] < 0 else ""
+proy_cls = "neg" if proy < 0 else ""
 pinta(f"""
 <section class="cifras">
-  <div class="cifra"><span class="cifra-et">Ingreso del periodo (MXN)</span><span class="cifra-val">{dinero(hch['ingreso'])}</span>
-  <span class="cifra-nota">{estado['ingreso']['frecuencia']}: {dinero(float(estado['ingreso']['monto']))}</span></div>
+  <div class="cifra"><span class="cifra-et">Tu ingreso de la {nombre_periodo}</span><span class="cifra-val">{dinero(ingreso_p)}</span>
+  <span class="cifra-nota">ganas {dinero(float(estado['ingreso']['monto']))} {estado['ingreso']['frecuencia'].replace('semanal', 'a la semana').replace('quincenal', 'a la quincena').replace('mensual', 'al mes')}</span></div>
   <div class="cifra"><span class="cifra-et">Gastado</span><span class="cifra-val">{dinero(gastado)}</span>
   <span class="cifra-nota">{nota_gastado}</span></div>
-  <div class="cifra"><span class="cifra-et">Saldo</span><span class="cifra-val {saldo_cls}">{dinero(hch['saldo'])}</span>
-  <span class="cifra-nota">ingreso menos gastos y ahorro · {hch['pct_consumido']:.1f}&nbsp;% usado</span></div>
-  <div class="cifra"><span class="cifra-et">Saldo proyectado al cierre</span><span class="cifra-val {proy_cls}">{dinero(hch['saldo_proyectado'])}</span>
+  <div class="cifra"><span class="cifra-et">Te queda</span><span class="cifra-val {saldo_cls}">{dinero(hch['saldo'])}</span>
+  <span class="cifra-nota">ingreso − gastos − lo guardado</span></div>
+  <div class="cifra"><span class="cifra-et">Si sigues así, al final</span><span class="cifra-val {proy_cls}">{dinero(proy)}</span>
   <span class="cifra-nota">{nota_proy}</span></div>
 </section>""")
 
 
 # ------------------------------------------------------------ registro rapido (RF02, RF03)
 def registrar_gasto(g_monto, g_desc, g_fecha):
-    with st.spinner("Clasificando tu gasto…" if usar_gemini else "Guardando…"):
+    with st.spinner("Entendiendo tu gasto…" if usar_gemini else "Guardando…"):
         r = nlp.clasificar(g_desc, usar_gemini)
     estado["gastos"].append({"monto": g_monto, "descripcion": g_desc.strip(), "fecha": g_fecha.isoformat(),
                              "categoria": r["categoria"], "subtipo": r["subtipo"], "origen": r["origen"]})
@@ -227,129 +243,157 @@ def registrar_gasto(g_monto, g_desc, g_fecha):
     st.session_state.aviso = {"monto": g_monto, "desc": g_desc.strip(), "cat": r["categoria"], "origen": r["origen"]}
 
 
-pinta('<h2 class="seccion">Registrar un gasto</h2>')
-with st.form("nuevo_gasto", clear_on_submit=True, border=False):
-    c1, c2, c3, c4 = st.columns([1.1, 3.4, 1.2, 0.9], vertical_alignment="bottom")
-    g_monto = c1.number_input("Monto (MXN)", min_value=0.0, max_value=1_000_000.0, step=10.0)
-    g_desc = c2.text_input("¿En qué gastaste?", placeholder="Ej. café y papas en la esquina $45…")
-    g_fecha = c3.date_input("Fecha", value=date.today(), format="DD/MM/YYYY")
-    if c4.form_submit_button("Agregar gasto", width="stretch", type="primary"):
-        if g_monto <= 0:
-            m = re.search(r"\$\s*(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s*(?:pesos|mxn)\b", g_desc, re.I)
-            if not m:
-                sueltos = [s for s in re.finditer(r"(?<![\d/])(\d+(?:\.\d{1,2})?)(?![\d/])", g_desc)
-                           if not re.fullmatch(r"(19|20)\d\d", s.group(1))]  # "Netflix 2026" no es un monto
-                m = sueltos[-1] if sueltos else None
-            if m:
-                g_monto = float(next(x for x in m.groups() if x))
-                g_desc = (g_desc[:m.start()] + g_desc[m.end():]).strip(" ,-") or g_desc
-        if g_monto > 0 and g_desc.strip():
-            registrar_gasto(g_monto, g_desc, g_fecha)
-            st.rerun()
-        else:
-            st.warning("Escribe en qué gastaste y cuánto (en el campo Monto o dentro del texto, ej. $45).")
-st.caption("Tip: escribe el monto dentro del texto, por ejemplo «tacos $85», y deja Monto en 0.")
+def sacar_monto(texto):
+    """Busca el monto dentro del texto: «$45», «45 pesos» o el último número suelto (sin tomar años como 2026)."""
+    m = re.search(r"\$\s*(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s*(?:pesos|mxn)\b", texto, re.I)
+    if not m:
+        sueltos = [s for s in re.finditer(r"(?<![\d/])(\d+(?:\.\d{1,2})?)(?![\d/])", texto)
+                   if not re.fullmatch(r"(19|20)\d\d", s.group(1))]
+        m = sueltos[-1] if sueltos else None
+    if not m:
+        return 0.0, texto
+    return float(next(x for x in m.groups() if x)), (texto[:m.start()] + texto[m.end():]).strip(" ,-") or texto
+
+
+@st.dialog("Registrar un gasto")
+def dialogo_gasto():
+    with st.form("nuevo_gasto", border=False):
+        g_desc = st.text_input("¿En qué gastaste y cuánto?", placeholder="Ej. tacos con mis amigos $85…")
+        st.caption("Escribe el monto dentro del texto, o ponlo abajo.")
+        c1, c2 = st.columns(2)
+        g_monto = c1.number_input("Monto (MXN)", min_value=0.0, max_value=1_000_000.0, step=10.0)
+        g_fecha = c2.date_input("Fecha", value=date.today(), format="DD/MM/YYYY")
+        if st.form_submit_button("Guardar gasto", type="primary", width="stretch"):
+            desc = g_desc
+            if g_monto <= 0:
+                g_monto, desc = sacar_monto(g_desc)
+            if g_monto > 0 and desc.strip():
+                registrar_gasto(g_monto, desc, g_fecha)
+                st.rerun()
+            else:
+                st.warning("Escribe en qué gastaste y cuánto, por ejemplo: «pasaje $12».")
+
+
+r1, r2 = st.columns([1, 2.2], vertical_alignment="center")
+if r1.button("Registrar un gasto", type="primary", icon=":material/add:", width="stretch"):
+    dialogo_gasto()
+r2.caption("Escribe como hablas: «café y pan $38». FinAI lo acomoda solo en su categoría.")
+
 av = st.session_state.pop("aviso", None)
 if isinstance(av, dict):
-    revisar = (" No reconocí el gasto: revisa su categoría en <b>Movimientos</b>."
+    revisar = (" No lo reconocí: si la categoría está mal, cámbiala en <b>Mis gastos</b>."
                if av["origen"] == "sin_coincidencia" else "")
-    quien = {"gemini": "la IA (Gemini)", "cache": "la IA (Gemini)", "diccionario": "el diccionario local"}.get(av["origen"], "")
+    quien = {"gemini": "la IA", "cache": "la IA", "diccionario": "el diccionario"}.get(av["origen"], "")
     pinta(f"""
     <div class="registro-ok" role="status" aria-live="polite">
       <span class="linea-badge" style="background:{LINEAS.get(av['cat'] if av['cat'] != 'Ahorro/Deudas' else 'Ahorro', '#16161A')}" aria-hidden="true"></span>
-      <span>Listo: <b class="num">{dinero(av['monto'])}</b> «{html.escape(av['desc'])}» quedó en <b>{av['cat']}</b>{f' · lo clasificó {quien}' if quien else ''}.{revisar}</span>
+      <span>Listo: <b class="num">{dinero(av['monto'])}</b> «{html.escape(av['desc'])}» quedó en <b>{NOMBRE_CAT.get(av['cat'], av['cat'])}</b>{f' (lo acomodó {quien})' if quien else ''}.{revisar}</span>
     </div>""")
 
 # ------------------------------------------------------------ pestañas
-t_resumen, t_mov, t_metas, t_hist = st.tabs(["Diagnóstico", f"Movimientos ({len(estado['gastos'])})",
-                                             f"Metas de ahorro ({len(estado['metas'])})", "Historial y reportes"])
+t_resumen, t_mov, t_metas, t_hist = st.tabs([
+    ":material/insights: Resumen", f":material/receipt_long: Mis gastos ({len(estado['gastos'])})",
+    f":material/savings: Metas ({len(estado['metas'])})", ":material/bar_chart: Historial"])
 
-# ---------------- Diagnóstico: desglose 50/30/20 + recomendaciones (RF06)
+# ---------------- Resumen: desglose 50/30/20 + recomendaciones (RF06)
 with t_resumen:
-    cadena = "".join(
-        f'<span class="cadena-r" style="background:{REGLA_COLOR.get(t["regla"], ("#16161A", "#FFFFFF"))[0]};'
-        f'color:{REGLA_COLOR.get(t["regla"], ("#16161A", "#FFFFFF"))[1]}" title="{html.escape(t["nombre"])}">{t["regla"]}</span>'
-        f'<span class="cadena-f" aria-hidden="true">→</span>' for t in res["traza"] if t["regla"].startswith("R"))
-    pinta(f"""
-    <div class="cadena" aria-label="Reglas que se activaron y estado al que llevan">
-      <span class="cadena-et">Cómo razonó FinAI</span>{cadena or '<span class="tenue">ninguna alerta</span><span class="cadena-f" aria-hidden="true">→</span>'}
-      <span class="cadena-est" style="border-color:{color}">{traza_estado['regla'] + ' · ' if traza_estado else ''}{est}</span>
-    </div>""")
     col_a, col_b = st.columns([1, 1.25], gap="large")
 
     filas = [
-        ("Necesidades", "Necesidades", hch["g_necesidades"], hch["pct_necesidades"], 50, "max", "R5"),
-        ("Deseos y hormiga", "Deseos", hch["g_deseos_total"], hch["pct_deseos"], 30, "max", "R3"),
-        ("de ello, gastos hormiga", "Gastos Hormiga", hch["g_hormiga"], hch["pct_hormiga"], 10, "max", "R2"),
-        ("Ahorro", "Ahorro", hch["g_ahorro"], hch["tasa_ahorro"], 10, "min", "R4"),
-        ("Pago de deudas", "Deudas", hch["g_deuda"], hch["pct_deuda"], 35, "max", "R6"),
+        ("Necesidades", "Necesidades", hch["g_necesidades"], hch["pct_necesidades"], 50, "max", "R5",
+         "renta, comida, pasajes, escuela, medicinas"),
+        ("Gustos y antojos", "Deseos", hch["g_deseos_total"], hch["pct_deseos"], 30, "max", "R3",
+         "salidas, ropa, suscripciones y antojos"),
+        ("de eso, gastos hormiga", "Gastos Hormiga", hch["g_hormiga"], hch["pct_hormiga"], 10, "max", "R2",
+         "compritas diarias: café, dulces, refresco"),
+        ("Ahorro", "Ahorro", hch["g_ahorro"], hch["tasa_ahorro"], 10, "min", "R4", "lo que guardas"),
+        ("Pagos de deudas", "Deudas", hch["g_deuda"], hch["pct_deuda"], 35, "max", "R6",
+         "abonos de Coppel, tarjeta o préstamos"),
     ]
-    guias = {"R5": "renta, comida, transporte", "R3": "gustos, salidas, antojos", "R2": "compras chiquitas diarias",
-             "R4": "lo que apartas", "R6": "tarjetas y préstamos"}
     bloques = []
-    for nombre, linea, monto_c, p, ref, tipo, regla in filas:
+    for nombre, linea, monto_c, p, ref, tipo, regla, guia in filas:
         fuera = p > ref if tipo == "max" else p < ref
         col = LINEAS[linea]
         pos = min(p, 100)
-        simbolo = "máx." if tipo == "max" else "mín."
-        estado_txt = (f'<span class="aviso">{ICONO_AVISO}fuera de rango</span>' if fuera
-                      else '<span class="aviso">dentro de rango</span>')
+        tope = ingreso_p * ref / 100
+        palabra = "máximo" if tipo == "max" else "mínimo"
+        if fuera and tipo == "max":
+            estado_txt = f'<span class="aviso">{ICONO_AVISO}te pasaste {dinero(monto_c - tope)}</span>'
+        elif fuera:
+            estado_txt = f'<span class="aviso">{ICONO_AVISO}te faltan {dinero(tope - monto_c)}</span>'
+        else:
+            estado_txt = '<span class="aviso bien">vas bien</span>'
         bloques.append(f"""
         <div class="linea {'fuera' if fuera else ''}{' anidada' if regla == 'R2' else ''}">
           <div class="linea-cab"><span class="linea-badge" style="background:{col}" aria-hidden="true"></span>
-          <span class="linea-nom">{nombre}</span><span class="linea-pct">{p:.1f}&nbsp;%</span>
-          <span class="linea-ref">{simbolo} {ref}&nbsp;%</span></div>
-          <div class="linea-via" role="img" aria-label="{nombre}: {p:.1f} % del ingreso; {simbolo} {ref} %">
+          <span class="linea-nom">{nombre}</span><span class="linea-pct">{dinero(monto_c)}</span></div>
+          <div class="linea-via" role="img" aria-label="{nombre}: {dinero(monto_c)} de {dinero(tope)} {palabra}">
             <div class="linea-relleno" style="width:{pos:.2f}%;background:{col}"></div>
             <span class="linea-limite" style="left:{ref}%"></span>
             <span class="linea-tren" style="left:{pos:.2f}%;background:{col}"></span>
           </div>
-          <div class="linea-pie"><span><span class="monto">{dinero(monto_c)}</span> · {estado_txt}</span><span>{guias[regla]}</span></div>
+          <div class="linea-pie"><span>{estado_txt}</span><span>{palabra} {dinero(tope)} ({ref}&nbsp;%)</span></div>
+          <p class="linea-guia">{guia}</p>
         </div>""")
     with col_a:
-        pinta('<h3 class="sub">¿En qué se va tu ingreso?</h3>')
-        st.caption("El círculo blanco es el límite recomendado (regla 50/30/20 y guías de CONDUSEF).")
+        pinta('<h3 class="sub">¿En qué se va tu dinero?</h3>')
+        st.caption("Cada línea es un tipo de gasto. El círculo blanco marca hasta dónde se recomienda llegar.")
         pinta('<div class="lineas">' + "".join(bloques) + "</div>")
 
     with col_b:
-        pinta('<h3 class="sub">Recomendaciones</h3>')
+        pinta('<h3 class="sub">Qué te recomiendo</h3>')
         if not res["recomendaciones"]:
             pinta('<p class="tenue">Todavía no hay recomendaciones para este periodo.</p>')
         reglas_kb = {r["id"]: r for r in motor.cargar_reglas()}
-        medidas = {"R1": (hch["pct_consumido"], 100, "máximo"), "R2": (hch["pct_hormiga"], 10, "máximo"),
-                   "R3": (hch["pct_deseos"], 30, "máximo"), "R4": (hch["tasa_ahorro"], 10, "mínimo"),
-                   "R5": (hch["pct_necesidades"], 50, "máximo"), "R6": (hch["pct_deuda"], 35, "máximo")}
-        with st.spinner("Redactando recomendaciones…" if usar_gemini else "Preparando recomendaciones…"):
+        medidas = {"R1": (hch["gasto_total"], hch["pct_consumido"], 100, "máximo"),
+                   "R2": (hch["g_hormiga"], hch["pct_hormiga"], 10, "máximo"),
+                   "R3": (hch["g_deseos_total"], hch["pct_deseos"], 30, "máximo"),
+                   "R4": (hch["g_ahorro"], hch["tasa_ahorro"], 10, "mínimo"),
+                   "R5": (hch["g_necesidades"], hch["pct_necesidades"], 50, "máximo"),
+                   "R6": (hch["g_deuda"], hch["pct_deuda"], 35, "máximo")}
+        with st.spinner("Preparando tus consejos…"):
             textos = [nlp.redactar(rec["texto"], usar_gemini) for rec in res["recomendaciones"]]
         for rec, texto in zip(res["recomendaciones"], textos):
             kb = reglas_kb.get(rec["regla"], {})
             med = medidas.get(rec["regla"])
-            dato = (f'<p class="dato">Tu dato: <b class="num">{med[0]:.1f}&nbsp;%</b> del ingreso · {med[2]} recomendado '
-                    f'<span class="num">{med[1]}&nbsp;%</span></p>' if med else "")
+            dato = (f'<p class="dato">Llevas <b class="num">{dinero(med[0])}</b> ({med[1]:.1f}&nbsp;%) · '
+                    f'{med[3]} recomendado <b class="num">{dinero(ingreso_p * med[2] / 100)}</b> ({med[2]}&nbsp;%)</p>'
+                    if med else "")
             etiqueta_ia = '<span class="tag-ia">Redactado con IA</span>' if texto != rec["texto"] else ""
-            fondo, texto_col = REGLA_COLOR.get(rec["regla"], ("#16161A", "#FFFFFF"))
+            fondo, _ = REGLA_COLOR.get(rec["regla"], ("#16161A", "#FFFFFF"))
             umbral = kb.get("umbral", "ninguna regla de alerta se activa")
             pinta(f"""
-            <article class="aviso-r">
-              <span class="insignia-r" style="background:{fondo};color:{texto_col}" aria-label="Regla {rec['regla']}">{rec['regla']}</span>
-              <div>
-                <h4>{html.escape(rec['nombre'])}</h4>
-                <p class="cuando">Se activa cuando: {html.escape(umbral[0].lower() + umbral[1:])}</p>
-                {dato}
-                <p>{html.escape(texto)} {etiqueta_ia}</p>
-                <p class="porque"><b>¿Por qué?</b> {html.escape(rec['justificacion'])}</p>
-              </div>
+            <article class="aviso-r" style="border-left-color:{fondo}">
+              <h4>{html.escape(rec['nombre'])}</h4>
+              {dato}
+              <p class="consejo">{html.escape(texto)} {etiqueta_ia}</p>
+              <p class="porque"><b>¿Por qué?</b> {html.escape(rec['justificacion'])}</p>
+              <p class="cuando">Regla {rec['regla']} · se activa cuando {html.escape(umbral[0].lower() + umbral[1:])}</p>
             </article>""")
-        with st.expander("Ver cómo llegó FinAI a este diagnóstico (reglas del motor)"):
-            st.caption("Reglas que se dispararon, en el orden del encadenamiento hacia adelante.")
-            st.dataframe(pd.DataFrame(res["traza"]).rename(columns={"regla": "Regla", "nombre": "Nombre",
-                                                                    "justificacion": "Justificación"}),
-                         hide_index=True, width="stretch")
+
+    # Trazabilidad del sistema experto: visible a un clic, sin estorbar al usuario
+    with st.expander("¿Cómo llegó FinAI a esto? (reglas del sistema)", icon=":material/account_tree:"):
+        cadena = "".join(
+            f'<span class="cadena-r" style="background:{REGLA_COLOR.get(t["regla"], ("#16161A", "#FFFFFF"))[0]};'
+            f'color:{REGLA_COLOR.get(t["regla"], ("#16161A", "#FFFFFF"))[1]}">{t["regla"]}</span>'
+            f'<span class="cadena-n">{html.escape(t["nombre"])}</span><span class="cadena-f" aria-hidden="true">→</span>'
+            for t in res["traza"] if t["regla"].startswith("R"))
+        pinta(f"""
+        <div class="cadena" aria-label="Reglas que se activaron y estado al que llevan">
+          {cadena or '<span class="tenue">ninguna alerta</span><span class="cadena-f" aria-hidden="true">→</span>'}
+          <span class="cadena-est" style="border-color:{color}">{traza_estado['regla'] + ' · ' if traza_estado else ''}{est}</span>
+        </div>""")
+        st.caption("FinAI usa un motor de reglas con encadenamiento hacia adelante. Los límites vienen de la "
+                   "regla 50/30/20 y de las guías de CONDUSEF. Estas son las reglas que se activaron, en orden:")
+        st.dataframe(pd.DataFrame(res["traza"]).rename(columns={"regla": "Regla", "nombre": "Nombre",
+                                                                "justificacion": "Justificación"}),
+                     hide_index=True, width="stretch")
+
 
 # ---------------- Movimientos: tabla editable
 with t_mov:
     if not estado["gastos"]:
-        pinta('<p class="tenue">Aún no registras gastos. Escribe el primero en «Registrar un gasto», arriba.</p>')
+        pinta('<p class="tenue">Aún no registras gastos. Usa el botón «Registrar un gasto», arriba.</p>')
         if st.button("Cargar una semana de ejemplo", key="ej_mov"):
             cargar_ejemplo()
     else:
@@ -361,8 +405,26 @@ with t_mov:
                 st.session_state.ver_tabla = st.session_state.get("ver_tabla", 0) + 1
                 guardar()
                 st.rerun()
-        st.caption("¿Una categoría está mal? Cámbiala en la tabla y la columna «Clasificó» dirá «Tú». "
-                   "Para borrar, marca la casilla de la fila y usa el ícono de basura de arriba de la tabla.")
+        # Lista en tarjetas: se lee bien en celular y no se sale de la pantalla
+        ordenados = sorted(estado["gastos"], key=lambda g: str(g["fecha"]), reverse=True)
+        tarjetas = []
+        for g in ordenados[:30]:
+            cat = g.get("categoria", "")
+            linea_c = ("Ahorro" if g.get("subtipo") != "deuda" else "Deudas") if cat == "Ahorro/Deudas" else cat
+            quien = {"gemini": "acomodado por IA", "cache": "acomodado por IA", "manual": "corregido por ti",
+                     "sin_coincidencia": "revisa la categoría"}.get(g.get("origen"), "")
+            tarjetas.append(f"""
+            <li class="mov"><span class="linea-badge" style="background:{LINEAS.get(linea_c, '#16161A')}" aria-hidden="true"></span>
+              <span class="mov-txt"><b>{html.escape(str(g.get('descripcion', '')))}</b>
+              <span>{fecha_larga(g['fecha'])} · {NOMBRE_CAT.get(cat, cat)}{' · ' + quien if quien else ''}</span></span>
+              <span class="mov-monto num">{dinero(float(g['monto']))}</span></li>""")
+        pinta('<ul class="movs">' + "".join(tarjetas) + "</ul>")
+        if len(ordenados) > 30:
+            st.caption(f"Se muestran los 30 más recientes de {len(ordenados)}. Todos están en la tabla de abajo.")
+
+        tabla_exp = st.expander("Corregir o borrar gastos", icon=":material/edit:")
+        tabla_exp.caption("¿Algo quedó en la categoría equivocada? Cámbialo aquí y la columna «Clasificó» dirá «Tú». "
+                          "Para borrar, marca la casilla de la fila y toca el ícono de basura.")
         df = pd.DataFrame(estado["gastos"])
         if "origen" not in df:
             df["origen"] = None
@@ -373,7 +435,7 @@ with t_mov:
         origen_raw = list(df["origen"])
         cat_original = list(df["categoria"])
         df["origen"] = df["origen"].map(lambda o: ORIGEN_TXT.get(o, "—"))
-        editado = st.data_editor(
+        editado = tabla_exp.data_editor(
             df, hide_index=True, key=f"tabla_{st.session_state.get('ver_tabla', 0)}", num_rows="dynamic",
             width="stretch",
             column_config={
@@ -449,6 +511,7 @@ with t_metas:
             <div class="meta">
               <div class="meta-cab"><h4>{html.escape(meta['nombre'])}</h4>
               <span class="num"><b>{dinero(pg['ahorrado'])}</b> de {dinero(float(meta['monto']))} · {pg['pct']:.0f}&nbsp;%</span></div>
+              <p class="meta-falta">{'¡Meta cumplida!' if pg['completada'] else f"Te faltan <b class='num'>{dinero(pg['falta'])}</b>"}</p>
               {ruta(list(metas.NIVELES), pg['nivel'] - 1, nivel_color, "Avance de la meta")}
               <div class="meta-datos"><span>Ahorrado desde el {fecha_larga(meta['creada'])}{limite}</span>
               <span>Racha: {pg['racha_semanas']} semana(s) seguidas ahorrando</span>{sugerido}</div>
@@ -474,7 +537,7 @@ with t_hist:
         for m in meses:
             a, mm = m["mes"].split("-")
             etiqueta = f"{MESES_CORTOS[int(mm) - 1]} {a[2:]}"
-            for cat, clave in (("Necesidades", "necesidades"), ("Deseos", "deseos"),
+            for cat, clave in (("Necesidades", "necesidades"), ("Gustos", "deseos"),
                                ("Gastos hormiga", "hormiga"), ("Ahorro", "ahorro"), ("Deudas", "deuda")):
                 largo.append({"Mes": etiqueta, "orden": m["mes"], "Categoría": cat, "Monto": m[clave]})
         dfl = pd.DataFrame(largo)
@@ -485,10 +548,10 @@ with t_hist:
             x=alt.X("Mes:N", sort=orden_meses, title=None, axis=alt.Axis(labelAngle=0)),
             y=alt.Y("sum(Monto):Q", title="MXN", axis=alt.Axis(format="$,.0f")),
             color=alt.Color("Categoría:N",
-                            scale=alt.Scale(domain=["Necesidades", "Deseos", "Gastos hormiga", "Ahorro", "Deudas"],
+                            scale=alt.Scale(domain=["Necesidades", "Gustos", "Gastos hormiga", "Ahorro", "Deudas"],
                                             range=[LINEAS["Necesidades"], LINEAS["Deseos"], LINEAS["Gastos Hormiga"],
                                                    LINEAS["Ahorro"], LINEAS["Deudas"]]),
-                            legend=alt.Legend(orient="top", title=None)),
+                            legend=alt.Legend(orient="bottom", title=None, columns=3, labelLimit=0)),
             order=alt.Order("Categoría:N"),
             tooltip=["Mes", "Categoría", alt.Tooltip("Monto:Q", format="$,.2f")])
         linea = alt.Chart(ingresos).mark_point(shape="circle", filled=True, fill="#FFFFFF", stroke="#16161A",
@@ -502,14 +565,17 @@ with t_hist:
                                                                               symbolType="square", symbolSize=140,
                                                                               labelColor="#16161A")
         st.altair_chart(grafica, width="stretch")
-        st.caption("El círculo blanco marca tu ingreso de cada mes: si la barra lo pasa, gastaste de más.")
+        conv = {"semanal": "semanal × 30 ÷ 7", "quincenal": "quincenal × 2", "mensual": "mensual"}.get(
+            estado["ingreso"]["frecuencia"], "")
+        st.caption(f"El círculo blanco es tu ingreso del mes (tu ingreso {conv}). Si la barra lo pasa, gastaste de más. "
+                   "El mes en curso todavía no está completo.")
 
         tabla = pd.DataFrame([{
-            "Mes": f"{MESES[int(m['mes'][5:]) - 1].capitalize()} {m['mes'][:4]}", "Ingreso": m["ingreso"],
+            "Mes": f"{MESES[int(m['mes'][5:]) - 1].capitalize()} {m['mes'][:4]}", "Ingreso del mes": m["ingreso"],
             "Gastado": m["gasto_total"], "Saldo": m["saldo"], "% consumido": m["pct_consumido"],
             "Estado": m["estado"]} for m in meses])
         st.dataframe(tabla, hide_index=True, width="stretch", column_config={
-            "Ingreso": st.column_config.NumberColumn(format="dollar"),
+            "Ingreso del mes": st.column_config.NumberColumn(format="dollar", help="Tu ingreso convertido a un mes completo."),
             "Gastado": st.column_config.NumberColumn(format="dollar"),
             "Saldo": st.column_config.NumberColumn(format="dollar"),
             "% consumido": st.column_config.NumberColumn(format="%.1f %%")})
