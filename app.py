@@ -3,6 +3,7 @@ FinAI - interfaz web (Streamlit).
 Ejecutar con:  streamlit run app.py
 """
 import html
+import os
 import re
 from datetime import date, timedelta
 
@@ -13,13 +14,19 @@ import streamlit as st
 from finai import datos, metas, motor, nlp, reportes
 from finai.estilos import CSS, ESTADO_COLOR, ESTADOS, LINEAS, REGLA_COLOR
 
-st.set_page_config(page_title="FinAI", page_icon=":material/directions_subway:", layout="wide", initial_sidebar_state="auto")
+ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
+st.set_page_config(page_title="FinAI", page_icon=os.path.join(ASSETS, "favicon.png"), layout="wide",
+                   initial_sidebar_state="auto")
 st.markdown(CSS, unsafe_allow_html=True)
 
 CATEGORIAS = motor.CATEGORIAS
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
          "septiembre", "octubre", "noviembre", "diciembre"]
 MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+
+# Logo: la "i" de FinAI es una estacion de transbordo sobre una linea (ver assets/LOGO.md)
+with open(os.path.join(ASSETS, "logo-horizontal-oscuro.svg"), encoding="utf-8") as _f:
+    LOGO_SVG = " ".join(_f.read().split())
 
 ICONO_AVISO = ('<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" '
                'd="M8 1.5 15 14H1L8 1.5Zm-.8 4.5v4h1.6V6H7.2Zm0 5.2v1.6h1.6v-1.6H7.2Z"/></svg>')
@@ -105,9 +112,8 @@ estado.setdefault("metas", [])
 with st.sidebar:
     pinta("""
     <div class="marca">
-      <span class="marca-logo" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M11 27 L20 18 L29 13" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="27" r="4.5" fill="#fff"/><circle cx="29" cy="13" r="4.5" fill="#fff"/><circle cx="20" cy="18" r="2.6" fill="#B0136E"/></svg></span>
-      <span class="marca-txt"><span class="marca-nombre" translate="no">FinAI</span>
-      <span class="marca-sub">Asistente de gastos personales</span></span>
+      <span class="marca-logo" translate="no">""" + LOGO_SVG + """</span>
+      <span class="marca-sub">Asistente de gastos personales</span>
     </div>""")
 
     st.markdown('<p class="lateral-titulo">Tu ingreso</p>', unsafe_allow_html=True)

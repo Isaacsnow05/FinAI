@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 56" role="img" aria-label="FinAI">
+  <g transform="scale(0.875)">
+    <rect width="64" height="64" rx="16" fill="#B0136E"/>
+    <path d="M8 20H56" fill="none" stroke="#FFD100" stroke-width="6" stroke-linecap="round"/>
+    <path d="M32 40V52" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="32" cy="20" r="9.5" fill="#FFFFFF" stroke="#16161A" stroke-width="4.5"/>
+  </g>
+  <g fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M78 42V14H96M78 28H92"/>
+    <path d="M108 24V42"/>
+    <path d="M122 42V24M122 33C122 21 140 21 140 33V42"/>
+    <path d="M150 42L162 14L174 42M155 34H169"/>
+    <path d="M186 14V42"/>
+  </g>
+  <circle cx="108" cy="12" r="4" fill="#FFD100"/>
+</svg>

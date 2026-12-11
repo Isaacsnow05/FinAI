@@ -72,10 +72,10 @@ select:focus-visible, summary:focus-visible, [role="combobox"]:focus-visible{
 
 /* ---------- barra lateral (tema oscuro desde config.toml) ---------- */
 [data-testid="stSidebarUserContent"]{ padding-top:.25rem; }
-.marca{ display:flex; align-items:center; gap:.7rem; padding-bottom:1.1rem; margin-bottom:.3rem;
+.marca{ display:flex; flex-direction:column; gap:.35rem; padding-bottom:1.1rem; margin-bottom:.3rem;
   border-bottom:1px solid #34343B; }
-.marca-logo{ width:40px; height:40px; border-radius:10px; background:var(--rosa); display:block; }
-.marca-logo svg{ width:40px; height:40px; display:block; }
+.marca-logo{ display:block; line-height:0; }
+.marca-logo svg{ width:172px; height:auto; display:block; }
 .marca-txt{ display:flex; flex-direction:column; line-height:1.15; }
 .marca-nombre{ font-size:1.35rem; font-weight:600; color:#FFFFFF; letter-spacing:-.02em; }
 .marca-sub{ font-size:.8rem; color:#A9A9B0; }

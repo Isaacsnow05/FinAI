@@ -38,3 +38,7 @@ Sin animaciones de entrada (Streamlit redibuja en cada interacción). Botones: `
 
 ## Sources
 Elegido el 10 de diciembre de 2026 por el usuario entre cuatro direcciones (impeccable concept-seed, seed:60be013ccb533691; carta "pick"). Par tipográfico del generador de design-taste-frontend (Outfit + DM Mono), elegido por el usuario.
+
+## Logo
+
+La "i" de FinAI es una estación de transbordo sobre una línea amarilla, en un contenedor rosa #B0136E. Archivos y reglas de uso en `assets/` y `assets/LOGO.md`. El favicon (`assets/favicon.png`) se dibuja con la misma geometría que `logo-favicon.svg`.
