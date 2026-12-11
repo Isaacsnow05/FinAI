@@ -21,7 +21,7 @@ Cifras obtenidas con los scripts de `pruebas/` el 10 de diciembre de 2026.
 |---|---|---|
 | 1. Base de conocimiento: 50/30/20, endeudamiento, gastos hormiga | Cumple | `reglas.json`: R1 a R6 y reglas de estado E1 a E5 |
 | 2. Motor que normaliza ingresos y deduce el estado financiero | Cumple | 5 estados: Saludable, Atención, Riesgo moderado, Riesgo alto, Crítico |
-| 3. Gemini para estructurar texto libre y redactar consejos | Cumple en código, falta medirlo | `nlp.clasificar_gemini` y `nlp.redactar`; ver "Pendiente" |
+| 3. Gemini para estructurar texto libre y redactar consejos | Cumple | `nlp.clasificar_gemini` y `nlp.redactar`; medido abajo |
 | 4. Interfaz gráfica | Cumple | `app.py` (Streamlit) |
 | 5. Validar con al menos 12 perfiles simulados | Cumple | `pruebas/casos_prueba.json`; 12/12 |
 
@@ -50,11 +50,14 @@ Cifras obtenidas con los scripts de `pruebas/` el 10 de diciembre de 2026.
 | Precisión de inferencia del motor | 100 % | 12/12 = 100 % (`python pruebas/ejecutar_pruebas.py`) |
 | Exactitud de categorización, diccionario, conjunto de desarrollo | ≥ 90 % | 56/56 = 100 % (`python pruebas/evaluar_nlp.py`) |
 | Exactitud de categorización, diccionario, conjunto de validación | ≥ 90 % | 17/30 = 56.7 % (`python pruebas/evaluar_nlp.py --validacion`) |
-| Exactitud de categorización con Gemini | ≥ 90 % | Pendiente: requiere llave (`--gemini` y `--validacion --gemini`) |
+| Exactitud de categorización con Gemini, conjunto de desarrollo | ≥ 90 % | 56/56 = 100 % (`python pruebas/evaluar_nlp.py --gemini`) |
+| Exactitud de categorización con Gemini, conjunto de validación | ≥ 90 % | 30/30 = 100 % (`python pruebas/evaluar_nlp.py --validacion --gemini`) |
 
 El conjunto de desarrollo se usó para ajustar el diccionario, así que su 100 % no mide qué tan bien generaliza.
 El conjunto de validación (`pruebas/gastos_validacion.json`) tiene 30 gastos que no se usaron para el ajuste.
 El diccionario es el mecanismo de respaldo; la clasificación principal prevista en la propuesta es Gemini.
+Con Gemini (modelo `gemini-3.5-flash-lite`, medido el 10 de diciembre de 2026) la meta de ≥ 90 % se cumple en ambos conjuntos.
+Sin conexión o sin llave la app sigue funcionando con el diccionario, con menor exactitud.
 
 ## Mejoras opcionales
 
@@ -71,7 +74,6 @@ El diccionario es el mecanismo de respaldo; la clasificación principal prevista
 
 ## Pendiente
 
-- Medir la exactitud de Gemini en ambos conjuntos con una llave válida.
 - Informe final, manual de instalación (base en `README.md`) y video de exposición.
 
 ## Retroalimentación de usuarios simulados

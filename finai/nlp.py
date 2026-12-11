@@ -84,7 +84,7 @@ def _cliente_gemini():
 
 def _modelo():
     """El nombre del modelo se configura en .env (cambia con el tiempo en la documentacion de Google)."""
-    return os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    return os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 
 def _json_de_texto(texto):

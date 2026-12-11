@@ -49,7 +49,7 @@ Los resultados se guardan en `resultados/`.
 3. En **Advanced settings → Secrets** pega:
 ```
 GEMINI_API_KEY = "tu_llave"
-GEMINI_MODEL = "gemini-2.5-flash"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
 ```
 4. **Deploy**. En la nube, `datos/estado.json` es temporal y lo comparten todas las personas que abren el enlace.
 
