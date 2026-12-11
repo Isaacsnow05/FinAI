@@ -1,10 +1,20 @@
 [theme]
 base = "light"
-primaryColor = "#C66B3D"
-backgroundColor = "#E8DCC7"
-secondaryBackgroundColor = "#DDCDB2"
-textColor = "#2F2A1E"
-font = "sans serif"
+primaryColor = "#C8105F"
+backgroundColor = "#F2F2EF"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#16161A"
+font = "Outfit:https://fonts.googleapis.com/css2?family=Outfit:wght@300..700&display=swap"
+codeFont = "DM Mono:https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap"
+baseRadius = "10px"
+borderColor = "#D9D9D4"
+showWidgetBorder = true
+
+[theme.sidebar]
+backgroundColor = "#17171B"
+secondaryBackgroundColor = "#24242A"
+textColor = "#EDEDEA"
+borderColor = "#34343B"
 
 [client]
 toolbarMode = "minimal"
