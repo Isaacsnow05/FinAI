@@ -52,6 +52,6 @@ GEMINI_API_KEY = "tu_llave"
 GEMINI_MODEL = "gemini-3.5-flash-lite"
 FINAI_SOLO_SESION = "1"
 ```
-4. **Deploy**. Con `FINAI_SOLO_SESION = "1"` cada persona que abre el enlace tiene sus propios datos mientras tenga la página abierta; nadie ve los gastos de otros y no se guarda nada en el servidor.
+4. **Deploy**. Cada persona guarda sus datos en **su propio navegador** (localStorage): solo ella los ve, siguen ahí cada vez que vuelve a abrir la página y nada se guarda en el servidor. Para pasarlos a otro dispositivo se usa **Descargar respaldo / Subir un respaldo** en la barra lateral. (`FINAI_SOLO_SESION = "1"` solo evita leer el `datos/estado.json` de la versión anterior.)
 
 Ver `CUMPLIMIENTO.md` para la comparación contra la propuesta.

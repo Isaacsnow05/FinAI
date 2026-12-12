@@ -35,6 +35,16 @@ def _mxn(x):
     return f"${x:,.2f}"
 
 
+def exportar_ingresos_csv(ingresos):
+    """Devuelve los ingresos como CSV en bytes (UTF-8 con BOM), ordenados por fecha."""
+    salida = io.StringIO()
+    w = csv.writer(salida, lineterminator="\r\n")
+    w.writerow(["fecha", "descripcion", "monto"])
+    for i in sorted(ingresos, key=lambda i: str(i["fecha"])):
+        w.writerow([str(i["fecha"])[:10], i.get("descripcion", ""), f'{float(i["monto"]):.2f}'])
+    return b"\xef\xbb\xbf" + salida.getvalue().encode("utf-8")
+
+
 def exportar_csv(gastos):
     """Devuelve los gastos como CSV en bytes (UTF-8 con BOM), ordenados por fecha."""
     salida = io.StringIO()
@@ -48,7 +58,10 @@ def exportar_csv(gastos):
 
 def resumen_mensual(ingreso, gastos):
     """Un dict por mes con gastos (orden ascendente) con cifras y estado del motor."""
-    meses = sorted({str(g["fecha"])[:7] for g in gastos})
+    fechas = [g["fecha"] for g in gastos]
+    if isinstance(ingreso, list):  # ingreso variable: tambien cuentan los meses con solo ingresos
+        fechas += [i["fecha"] for i in ingreso]
+    meses = sorted({str(f)[:7] for f in fechas})
     filas = []
     for mes in meses:
         _, fin = motor.limites_periodo("mensual", mes + "-01")

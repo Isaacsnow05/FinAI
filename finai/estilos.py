@@ -261,5 +261,13 @@ h3.sub{ font-size:1.15rem; font-weight:600; margin:0 0 .35rem; padding:0; }
 @media (prefers-reduced-motion: reduce){
   *{ transition-duration:0ms !important; }
 }
+/* ---------- uso diario ---------- */
+.st-key-almacen{ display:none !important; }
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"], [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p{ color:#C9C9CF !important; }
+.cifra-val.mas, .mov-monto.mas, .dia-cab b.mas{ color:#00703A; }
+.dia-cab{ display:flex; justify-content:space-between; align-items:baseline; gap:.75rem; flex-wrap:wrap;
+  margin:1.25rem 0 .5rem !important; padding:0 !important; font-size:1rem !important; font-weight:600 !important; }
+.dia-cab .num{ font-size:.875rem; font-weight:400; color:var(--tenue); }
+.dia-cab .num b{ font-weight:600; color:var(--tinta-2); }
 </style>
 """

@@ -2,7 +2,8 @@
 Motor de inferencia de FinAI (sistema basado en conocimiento).
 
 Funciones principales:
-  - ingreso_a_periodo: normaliza el ingreso (diario, semanal, quincenal, mensual) al periodo evaluado.
+  - ingreso_a_periodo: normaliza un ingreso fijo (diario, semanal, quincenal, mensual) al periodo evaluado.
+  - El ingreso tambien puede ser variable: una lista de ingresos con fecha (lo que entro cada dia).
   - limites_periodo: calcula el inicio y el fin del periodo (semana o mes calendario).
   - construir_hechos: arma la memoria de trabajo (hechos financieros) a partir del ingreso y los gastos.
   - inferir: encadenamiento hacia adelante sobre la base de reglas (reglas.json).
@@ -77,7 +78,12 @@ def construir_hechos(ingreso, gastos, periodo, fecha_ref):
     fecha_ref = a_fecha(fecha_ref)
     del_periodo = [g for g in gastos if inicio <= a_fecha(g["fecha"]) <= fin]
 
-    ing = ingreso_a_periodo(ingreso, periodo)
+    variable = isinstance(ingreso, list)
+    if variable:
+        # Ingreso variable: se suma lo que realmente entro dentro del periodo
+        ing = sum(float(i["monto"]) for i in ingreso if inicio <= a_fecha(i["fecha"]) <= fin)
+    else:
+        ing = ingreso_a_periodo(ingreso, periodo)
     suma = {c: 0.0 for c in CATEGORIAS}
     g_ahorro = 0.0
     g_deuda = 0.0
@@ -96,7 +102,11 @@ def construir_hechos(ingreso, gastos, periodo, fecha_ref):
     dias_periodo = DIAS_PERIODO[periodo]
     dias_transcurridos = max(1, min((fecha_ref - inicio).days + 1, (fin - inicio).days + 1))
     ritmo_diario = gasto_total / dias_transcurridos
-    gasto_proyectado = ritmo_diario * ((fin - inicio).days + 1)
+    dias_totales = (fin - inicio).days + 1
+    gasto_proyectado = ritmo_diario * dias_totales
+    # Con ingreso variable, el ingreso al cierre tambien se proyecta con el promedio diario
+    ingreso_diario = ing / dias_transcurridos if variable else ing / dias_totales
+    ingreso_proyectado = ingreso_diario * dias_totales if variable else ing
 
     def pct(x):
         return 100.0 * x / ing if ing > 0 else 0.0
@@ -110,7 +120,10 @@ def construir_hechos(ingreso, gastos, periodo, fecha_ref):
         "gasto_total": gasto_total,
         "deficit": max(0.0, gasto_total - ing),
         "saldo": ing - gasto_total,
-        "saldo_proyectado": ing - gasto_proyectado,
+        "saldo_proyectado": ingreso_proyectado - gasto_proyectado,
+        "ingreso_variable": variable,
+        "ingreso_diario": ingreso_diario,
+        "ingreso_proyectado": ingreso_proyectado,
         "dias_transcurridos": dias_transcurridos,
         "dias_periodo": dias_periodo,
         "g_necesidades": suma["Necesidades"],

@@ -69,12 +69,13 @@ def progreso(meta, gastos, hoy=None):
     recientes = [g for g in gastos if desde <= a_fecha(g["fecha"]) <= hoy]
     sin_hormiga = bool(recientes) and not any(g.get("categoria") == "Gastos Hormiga" for g in recientes)
 
-    sugerido = None
+    sugerido = sugerido_dia = None
     if meta.get("fecha_limite"):
         limite = a_fecha(meta["fecha_limite"])
         if limite > hoy:
             semanas = max(1, -(-(limite - hoy).days // 7))
             sugerido = falta / semanas
+            sugerido_dia = falta / (limite - hoy).days
 
     definicion = [
         ("primer_ahorro", "Primer ahorro", "Registraste tu primer ahorro para esta meta.", bool(ahorros)),
@@ -92,5 +93,6 @@ def progreso(meta, gastos, hoy=None):
         "racha_semanas": racha,
         "insignias": [{"id": i, "nombre": n, "descripcion": d, "obtenida": o} for i, n, d, o in definicion],
         "ahorro_sugerido_semanal": sugerido,
+        "ahorro_sugerido_diario": sugerido_dia,
         "completada": pct >= 100,
     }

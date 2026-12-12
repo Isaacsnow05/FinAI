@@ -1,38 +1,54 @@
 """
-Persistencia sencilla en JSON.
+Datos de cada usuario.
 
-En la computadora del usuario los datos se guardan en datos/estado.json.
-En un servidor compartido (Streamlit Community Cloud) se define FINAI_SOLO_SESION=1:
-asi cada visitante tiene sus propios datos mientras dure su visita y nadie ve los de otros.
+Los datos viven en el navegador de cada persona (localStorage), no en el servidor:
+- solo esa persona los ve, y siguen ahi cada vez que vuelve a abrir la pagina;
+- el servidor solo los tiene en memoria mientras la pagina esta abierta (st.session_state).
+Este modulo normaliza el formato y lo convierte a texto JSON y de regreso.
+
+Formato (version 2):
+  {"v": 2, "ingresos": [{"monto", "descripcion", "fecha"}],
+   "gastos": [{"monto", "descripcion", "fecha", "categoria", "subtipo", "origen"}],
+   "metas": [...]}
 """
 import json
 import os
 
-RUTA = os.path.join(os.path.dirname(os.path.dirname(__file__)), "datos", "estado.json")
+VERSION = 2
+RUTA_ANTIGUA = os.path.join(os.path.dirname(os.path.dirname(__file__)), "datos", "estado.json")
 
 
-def solo_sesion():
-    return os.getenv("FINAI_SOLO_SESION", "").strip() in ("1", "true", "si", "sí")
+def vacio():
+    return {"v": VERSION, "ingresos": [], "gastos": [], "metas": []}
 
 
-def _vacio():
-    return {"ingreso": None, "gastos": [], "metas": []}
+def normalizar(d):
+    """Acepta datos de cualquier version y devuelve el formato actual."""
+    if not isinstance(d, dict):
+        return vacio()
+    lista = lambda k: [x for x in (d.get(k) or []) if isinstance(x, dict)]
+    return {"v": VERSION, "ingresos": lista("ingresos"), "gastos": lista("gastos"), "metas": lista("metas")}
 
 
-def cargar():
-    if solo_sesion():
-        return _vacio()
+def desde_texto(texto):
+    """Convierte el texto guardado en el navegador en datos. Texto vacio o roto: datos vacios."""
     try:
-        with open(RUTA, encoding="utf-8") as f:
-            d = json.load(f)
-        return {"ingreso": d.get("ingreso"), "gastos": d.get("gastos") or [], "metas": d.get("metas") or []}
+        return normalizar(json.loads(texto)) if texto else vacio()
+    except (TypeError, ValueError):
+        return vacio()
+
+
+def a_texto(estado):
+    return json.dumps(normalizar(estado), ensure_ascii=False, separators=(",", ":"))
+
+
+def antiguos():
+    """Gastos y metas de la version anterior (datos/estado.json en la compu), si existen."""
+    if os.getenv("FINAI_SOLO_SESION", "").strip() in ("1", "true", "si", "sí"):
+        return None
+    try:
+        with open(RUTA_ANTIGUA, encoding="utf-8") as f:
+            d = normalizar(json.load(f))
+        return d if d["gastos"] or d["metas"] else None
     except (OSError, ValueError):
-        return _vacio()
-
-
-def guardar(estado):
-    if solo_sesion():
-        return  # el estado vive en st.session_state de cada visitante
-    os.makedirs(os.path.dirname(RUTA), exist_ok=True)
-    with open(RUTA, "w", encoding="utf-8") as f:
-        json.dump(estado, f, ensure_ascii=False, indent=1)
+        return None
